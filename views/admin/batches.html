@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Batch Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-100 text-slate-800">
+    <header class="bg-white border-b border-slate-200">
+      <div
+        class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between"
+      >
+        <div>
+          <h1 class="text-2xl font-bold">Batch Management</h1>
+          <p id="welcome" class="text-sm text-slate-500 mt-1">
+            Manage batches, sessions, and semesters
+          </p>
+        </div>
+        <a
+          href="/common/admin-dashboard.html"
+          class="rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold"
+          >Dashboard</a
+        >
+      </div>
+    </header>
+    <main
+      class="max-w-7xl mx-auto px-4 py-8 grid gap-6 lg:grid-cols-[380px_1fr]"
+    >
+      <section class="space-y-6">
+        <!-- Create / Edit Batch Form -->
+        <form
+          id="batchForm"
+          class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4"
+        >
+          <h2 class="text-xl font-bold">Create Batch</h2>
+          <input type="hidden" name="batch_id" />
+          <select
+            name="department_id"
+            id="departmentSelect"
+            class="input"
+            required
+          ></select>
+          <input
+            name="batch_name"
+            class="input"
+            placeholder="Batch name, e.g. 2022"
+            required
+          />
+          <input
+            name="session"
+            class="input"
+            placeholder="Session, e.g. 2022-23"
+            required
+          />
+          <button
+            class="w-full rounded-2xl bg-indigo-600 text-white px-4 py-3 font-semibold hover:bg-indigo-700"
+          >
+            Save Batch
+          </button>
+        </form>
+
+        <!-- Create Semester Form — CREATE ONLY, no edit -->
+        <form
+          id="semesterForm"
+          class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4"
+        >
+          <h2 class="text-xl font-bold">Create Semester</h2>
+          <select
+            name="batch_id"
+            id="batchSelect"
+            class="input"
+            required
+          ></select>
+          <p id="nextSemesterInfo" class="text-sm text-slate-500 px-1">Select a batch to see the next semester.</p>
+          <select name="academic_status" class="input">
+            <option value="not_started">Not Started</option>
+            <option value="running">Running</option>
+            <option value="classes_completed">Classes Completed</option>
+            <option value="exam_running">Exam Running</option>
+            <option value="marks_processing">Marks Processing</option>
+            <option value="result_generated">Result Generated</option>
+            <option value="published">Published</option>
+            <option value="semester_completed">Semester Completed</option>
+          </select>
+          <p id="message" class="text-sm"></p>
+          <button
+            id="semesterSubmitBtn"
+            class="w-full rounded-2xl bg-emerald-600 text-white px-4 py-3 font-semibold hover:bg-emerald-700"
+          >
+            Create Semester
+          </button>
+        </form>
+      </section>
+
+      <section class="space-y-6">
+        <!-- Batches Table -->
+        <div
+          class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto"
+        >
+          <h2 class="text-xl font-bold mb-4">Batches</h2>
+          <table class="w-full text-sm">
+            <thead class="text-left text-slate-500">
+              <tr>
+                <th class="py-3">Department</th>
+                <th>Batch</th>
+                <th>Session</th>
+                <th>Current Semester</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="batchRows" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Semesters Table with batch filter -->
+        <div
+          class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto"
+        >
+          <div class="flex items-center justify-between mb-4 gap-4 flex-wrap">
+            <h2 class="text-xl font-bold">Semesters</h2>
+            <select id="semesterBatchFilter" class="rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 min-w-[200px]">
+              <option value="">— Select a batch to filter —</option>
+            </select>
+          </div>
+          <p id="semesterFilterPrompt" class="text-sm text-slate-400 py-4 text-center">Please select a batch above to view its semesters.</p>
+          <table class="w-full text-sm" id="semesterTable" style="display:none">
+            <thead class="text-left text-slate-500">
+              <tr>
+                <th class="py-3">Batch</th>
+                <th>Semester</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="semesterRows" class="divide-y divide-slate-100"></tbody>
+          </table>
+          <p id="semesterEmptyMsg" class="text-sm text-slate-400 py-4 text-center" style="display:none">No semesters found for this batch.</p>
+        </div>
+      </section>
+    </main>
+    <footer class="text-center text-xs text-slate-500 py-8">
+      Developed by Fiaze Ahamed
+    </footer>
+    <script>
+      document
+        .querySelectorAll(".input")
+        .forEach(
+          (el) =>
+            (el.className =
+              "w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"),
+        );
+
+      let batches = [];
+      let semesters = [];
+
+      async function requireAdmin() {
+        const r = await fetch("/auth/session");
+        const j = await r.json();
+        if (!j.success || j.data.role !== "admin") window.location.href = "/";
+        document.getElementById("welcome").textContent =
+          `Hi, ${j.data.name} - Welcome, ${j.data.role}`;
+      }
+
+      async function loadMeta() {
+        const r = await fetch("/api/admin/meta");
+        const j = await r.json();
+        document.getElementById("departmentSelect").innerHTML =
+          j.data.departments
+            .map(
+              (d) =>
+                `<option value="${d.department_id}">${d.department_code} - ${d.department_name}</option>`,
+            )
+            .join("");
+        document.getElementById("batchSelect").innerHTML = j.data.batches
+          .map(
+            (b) =>
+              `<option value="${b.batch_id}">${b.department_code} Batch ${b.batch_name} / ${b.session}</option>`,
+          )
+          .join("");
+        updateNextSemesterInfo();
+      }
+
+      async function loadBatches() {
+        const r = await fetch("/api/admin/batches");
+        const j = await r.json();
+        batches = j.data.batches || [];
+        semesters = j.data.semesters || [];
+
+        // Render batches table
+        document.getElementById("batchRows").innerHTML = batches
+          .map((b) => {
+            // Compute current semester from semesters data (highest semester_number for this batch)
+            const batchSems = semesters.filter(s => String(s.batch_id) === String(b.batch_id));
+            let currentSem = "No semester yet";
+            if (batchSems.length > 0) {
+              const highest = batchSems.reduce((a, c) => c.semester_number > a.semester_number ? c : a, batchSems[0]);
+              currentSem = highest.semester;
+            }
+            return `<tr><td class="py-3">${b.department_code}</td><td class="font-semibold">${b.batch_name}</td><td>${b.session}</td><td>${currentSem}</td><td class="space-x-2 whitespace-nowrap"><button class="editBatch rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold" data-id="${b.batch_id}">Edit</button><button class="deleteBatch rounded-xl bg-rose-50 text-rose-700 px-3 py-2 text-xs font-semibold" data-id="${b.batch_id}">Delete</button></td></tr>`;
+          })
+          .join("");
+
+        // Populate semester filter dropdown and preserve selection
+        const filterSelect = document.getElementById("semesterBatchFilter");
+        const currentFilterVal = filterSelect.value;
+        filterSelect.innerHTML = `<option value="">— Select a batch to filter —</option>` +
+          batches.map(b => `<option value="${b.batch_id}">${b.department_code} Batch ${b.batch_name} / ${b.session}</option>`).join("");
+        if (currentFilterVal && batches.some(b => String(b.batch_id) === String(currentFilterVal))) {
+          filterSelect.value = currentFilterVal;
+        }
+
+        renderSemesterTable(filterSelect.value);
+        updateNextSemesterInfo();
+
+        document
+          .querySelectorAll(".editBatch")
+          .forEach((b) => (b.onclick = () => editBatch(b.dataset.id)));
+        document
+          .querySelectorAll(".deleteBatch")
+          .forEach((b) => (b.onclick = () => deleteRecord(`/api/admin/batches/${b.dataset.id}`)));
+      }
+
+      // Render the semester rows for the selected batch, with inline edit capability
+      function renderSemesterTable(batchId) {
+        const prompt = document.getElementById("semesterFilterPrompt");
+        const table = document.getElementById("semesterTable");
+        const emptyMsg = document.getElementById("semesterEmptyMsg");
+        const tbody = document.getElementById("semesterRows");
+
+        if (!batchId) {
+          prompt.style.display = "";
+          table.style.display = "none";
+          emptyMsg.style.display = "none";
+          tbody.innerHTML = "";
+          return;
+        }
+
+        const filtered = semesters.filter(s => String(s.batch_id) === String(batchId));
+        prompt.style.display = "none";
+
+        if (filtered.length === 0) {
+          table.style.display = "none";
+          emptyMsg.style.display = "";
+          tbody.innerHTML = "";
+        } else {
+          table.style.display = "";
+          emptyMsg.style.display = "none";
+
+          const statusOptions = [
+            "not_started", "running", "classes_completed",
+            "exam_running", "marks_processing", "result_generated",
+            "published", "semester_completed"
+          ];
+
+          tbody.innerHTML = filtered
+            .map((s) => {
+              const opts = statusOptions
+                .map(v => `<option value="${v}"${s.academic_status === v ? " selected" : ""}>${v.replace(/_/g, " ")}</option>`)
+                .join("");
+              return `<tr data-sem-id="${s.batch_semester_id}">
+                <td class="py-3">${s.batch_name} / ${s.session}</td>
+                <td class="font-semibold">${s.semester}</td>
+                <td>
+                  <select class="semStatusSelect rounded-xl border border-slate-200 px-2 py-1 text-xs outline-none focus:border-indigo-400" data-id="${s.batch_semester_id}" data-batch="${s.batch_id}">${opts}</select>
+                </td>
+                <td class="space-x-2 whitespace-nowrap">
+                  <button class="saveSemStatus rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold" data-id="${s.batch_semester_id}" data-batch="${s.batch_id}">Save</button>
+                  <button class="deleteSemester rounded-xl bg-rose-50 text-rose-700 px-3 py-2 text-xs font-semibold" data-id="${s.batch_semester_id}">Delete</button>
+                </td>
+              </tr>`;
+            })
+            .join("");
+
+          // Inline save status handler
+          document.querySelectorAll(".saveSemStatus").forEach((btn) => {
+            btn.onclick = async () => {
+              const semId = btn.dataset.id;
+              const batchIdVal = btn.dataset.batch;
+              const row = document.querySelector(`tr[data-sem-id="${semId}"]`);
+              const select = row.querySelector(".semStatusSelect");
+              const newStatus = select.value;
+              const r = await fetch(`/api/admin/semesters/${semId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ batch_id: batchIdVal, academic_status: newStatus }),
+              });
+              const res = await r.json();
+              document.getElementById("message").textContent = res.message;
+              document.getElementById("message").className = res.success
+                ? "text-sm text-emerald-600"
+                : "text-sm text-rose-600";
+              if (res.success) {
+                await loadMeta();
+                await loadBatches();
+              }
+            };
+          });
+
+          document.querySelectorAll(".deleteSemester").forEach((b) => {
+            b.onclick = () => deleteRecord(`/api/admin/semesters/${b.dataset.id}`);
+          });
+        }
+      }
+
+      document.getElementById("semesterBatchFilter").addEventListener("change", function () {
+        renderSemesterTable(this.value);
+      });
+
+      // Show info about the next semester to be created for the selected batch
+      function updateNextSemesterInfo() {
+        const batchId = document.getElementById("batchSelect").value;
+        const info = document.getElementById("nextSemesterInfo");
+        const btn = document.getElementById("semesterSubmitBtn");
+        if (!batchId) {
+          info.textContent = "Select a batch to see the next semester.";
+          info.className = "text-sm text-slate-500 px-1";
+          btn.disabled = false;
+          return;
+        }
+        const batchSems = semesters.filter(s => String(s.batch_id) === String(batchId));
+        if (batchSems.length === 0) {
+          info.textContent = "No semesters yet — Semester 1 will be created.";
+          info.className = "text-sm text-emerald-600 px-1 font-medium";
+          btn.disabled = false;
+        } else {
+          const lastSem = batchSems.reduce((a, c) => c.semester_number > a.semester_number ? c : a, batchSems[0]);
+          if (lastSem.semester_number >= 8) {
+            info.textContent = "This batch has completed all 8 semesters. No more semesters can be created.";
+            info.className = "text-sm text-rose-600 px-1";
+            btn.disabled = true;
+          } else if (lastSem.academic_status !== "semester_completed") {
+            info.textContent = `Semester ${lastSem.semester_number} is active (${lastSem.academic_status.replace(/_/g, " ")}). Change its status to "Semester Completed" in the table below before creating the next one.`;
+            info.className = "text-sm text-amber-600 px-1";
+            btn.disabled = true;
+          } else {
+            info.textContent = `Next semester will be: Semester ${lastSem.semester_number + 1}`;
+            info.className = "text-sm text-emerald-600 px-1 font-medium";
+            btn.disabled = false;
+          }
+        }
+      }
+
+      document.getElementById("batchSelect").addEventListener("change", updateNextSemesterInfo);
+
+      function editBatch(id) {
+        const item = batches.find((b) => String(b.batch_id) === String(id));
+        if (!item) return;
+        const form = document.getElementById("batchForm");
+        form.batch_id.value = item.batch_id;
+        form.department_id.value = item.department_id;
+        form.batch_name.value = item.batch_name;
+        form.session.value = item.session;
+        form.querySelector("h2").textContent = "Update Batch";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      async function deleteRecord(url) {
+        if (!confirm("Delete this record?")) return;
+        const r = await fetch(url, { method: "DELETE" });
+        const j = await r.json();
+        document.getElementById("message").textContent = j.message;
+        document.getElementById("message").className = j.success
+          ? "text-sm text-emerald-600"
+          : "text-sm text-rose-600";
+        if (j.success) {
+          await loadMeta();
+          await loadBatches();
+        }
+      }
+
+      async function submitForm(form, url) {
+        const body = Object.fromEntries(new FormData(form).entries());
+        const isBatch = Boolean(body.batch_id) && url.endsWith("/batches");
+        const endpoint = isBatch ? `/api/admin/batches/${body.batch_id}` : url;
+        const method = isBatch ? "PUT" : "POST";
+        const r = await fetch(endpoint, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const j = await r.json();
+        document.getElementById("message").textContent = j.message;
+        document.getElementById("message").className = j.success
+          ? "text-sm text-emerald-600"
+          : "text-sm text-rose-600";
+        if (j.success) {
+          form.reset();
+          form.querySelector("h2").textContent =
+            form.id === "batchForm" ? "Create Batch" : "Create Semester";
+          await loadMeta();
+          await loadBatches();
+        }
+      }
+
+      document.getElementById("batchForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        submitForm(e.target, "/api/admin/batches");
+      });
+      document
+        .getElementById("semesterForm")
+        .addEventListener("submit", (e) => {
+          e.preventDefault();
+          submitForm(e.target, "/api/admin/semesters");
+        });
+
+      requireAdmin().then(loadMeta).then(loadBatches);
+    </script>
+  </body>
+</html>

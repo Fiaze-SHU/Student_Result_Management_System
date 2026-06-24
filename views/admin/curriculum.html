@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Semester Course Mapping</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">Semester Course Mapping</h1>
+        <p id="welcome" class="text-sm text-slate-500 mt-1">Map created courses to academic semesters</p>
+      </div>
+      <a href="/common/admin-dashboard.html" class="rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold">Dashboard</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 grid gap-6 lg:grid-cols-[380px_1fr]">
+    <form id="mappingForm" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <h2 class="text-xl font-bold">Map Course</h2>
+      <select id="departmentSelect" class="input" required></select>
+      <select name="course_id" id="courseSelect" class="input" required></select>
+      <select name="semester_number" id="semesterSelect" class="input" required>
+        <option value="1">Semester 1</option>
+        <option value="2">Semester 2</option>
+        <option value="3">Semester 3</option>
+        <option value="4">Semester 4</option>
+        <option value="5">Semester 5</option>
+        <option value="6">Semester 6</option>
+        <option value="7">Semester 7</option>
+        <option value="8">Semester 8</option>
+        <option value="9">Optional</option>
+      </select>
+      <p id="courseInfo" class="text-sm text-slate-500 px-1"></p>
+      <p id="message" class="text-sm"></p>
+      <button class="w-full rounded-2xl bg-indigo-600 text-white px-4 py-3 font-semibold hover:bg-indigo-700">Save Mapping</button>
+    </form>
+
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
+      <div class="flex items-center justify-between mb-4 gap-4 flex-wrap">
+        <h2 class="text-xl font-bold">Mapped Courses</h2>
+        <div class="flex gap-3 flex-wrap">
+          <select id="departmentFilter" class="rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 min-w-[200px]"></select>
+          <select id="semesterFilter" class="rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 min-w-[160px]">
+            <option value="">All Semesters</option>
+            <option value="1">Semester 1</option>
+            <option value="2">Semester 2</option>
+            <option value="3">Semester 3</option>
+            <option value="4">Semester 4</option>
+            <option value="5">Semester 5</option>
+            <option value="6">Semester 6</option>
+            <option value="7">Semester 7</option>
+            <option value="8">Semester 8</option>
+            <option value="9">Optional</option>
+          </select>
+        </div>
+      </div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-slate-500">
+          <tr>
+            <th class="py-3">Semester</th>
+            <th>Academic Year</th>
+            <th>Code</th>
+            <th>Title</th>
+            <th>Department</th>
+            <th>Credit</th>
+            <th>Type</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+      </table>
+      <div id="pagination" class="flex items-center justify-between mt-4 gap-2 flex-wrap text-sm"></div>
+    </section>
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-8">Developed by Fiaze Ahamed</footer>
+
+  <script>
+    document.querySelectorAll(".input").forEach((el)=>el.className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100");
+
+    const PAGE_SIZE = 20;
+    let courses = [];
+    let departments = [];
+    let currentPage = 1;
+    let filterDepartmentId = "";
+    let filterSemesterNumber = "";
+    const OPTIONAL_SEMESTER_NUMBER = 9;
+
+    const message = document.getElementById("message");
+    const isOptionalSemester = (value) => Number(value) === OPTIONAL_SEMESTER_NUMBER;
+    const semesterLabel = (value) => isOptionalSemester(value) ? "Optional" : `Semester ${Number(value || 1)}`;
+    const academicYearFor = (semesterNumber) => isOptionalSemester(semesterNumber) ? 5 : Math.ceil(Number(semesterNumber) / 2);
+    const academicYearLabel = (course) => isOptionalSemester(course.semester_number)
+      ? "Optional"
+      : `Year ${course.academic_year || academicYearFor(course.semester_number || 1)}`;
+
+    async function requireAdmin(){
+      const r=await fetch("/auth/session");const j=await r.json();
+      if(!j.success||j.data.role!=="admin"){window.location.href="/";return false;}
+      document.getElementById("welcome").textContent=`Hi, ${j.data.name} - Welcome, ${j.data.role}`;
+      return true;
+    }
+
+    async function loadMeta(){
+      const r=await fetch("/api/admin/meta");const j=await r.json();
+      departments=j.data.departments||[];
+      const departmentOptions=departments.map(d=>`<option value="${d.department_id}">${d.department_code} - ${d.department_name}</option>`).join("");
+      document.getElementById("departmentSelect").innerHTML=departmentOptions;
+      document.getElementById("departmentFilter").innerHTML=`<option value="">All Departments</option>${departmentOptions}`;
+    }
+
+    async function loadCourses(){
+      const r=await fetch("/api/admin/courses");const j=await r.json();
+      courses=j.data||[];
+      renderCourseSelect();
+      renderTable();
+    }
+
+    function renderCourseSelect(){
+      const departmentId=document.getElementById("departmentSelect").value;
+      const items=courses.filter(c=>String(c.department_id)===String(departmentId));
+      document.getElementById("courseSelect").innerHTML=items.length
+        ? items.map(c=>`<option value="${c.course_id}">${c.course_code} - ${c.course_title} (${semesterLabel(c.semester_number)})</option>`).join("")
+        : `<option value="">No courses found for this department</option>`;
+      updateCourseInfo();
+    }
+
+    function updateCourseInfo(){
+      const course=courses.find(c=>String(c.course_id)===String(document.getElementById("courseSelect").value));
+      if(!course){document.getElementById("courseInfo").textContent="";return;}
+      document.getElementById("semesterSelect").value=String(course.semester_number||1);
+      document.getElementById("courseInfo").textContent=isOptionalSemester(course.semester_number)
+        ? "Current mapping: Optional"
+        : `Current mapping: ${semesterLabel(course.semester_number)} / ${academicYearLabel(course)}`;
+    }
+
+    function filteredCourses(){
+      return courses.filter(c=>{
+        const departmentMatch=!filterDepartmentId||String(c.department_id)===String(filterDepartmentId);
+        const semesterMatch=!filterSemesterNumber||String(c.semester_number)===String(filterSemesterNumber);
+        return departmentMatch&&semesterMatch;
+      });
+    }
+
+    function renderTable(){
+      const filtered=filteredCourses().sort((a,b)=>
+        Number(a.semester_number||1)-Number(b.semester_number||1)||String(a.course_code).localeCompare(String(b.course_code))
+      );
+      const totalPages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
+      if(currentPage>totalPages)currentPage=totalPages;
+      const start=(currentPage-1)*PAGE_SIZE;
+      const pageItems=filtered.slice(start,start+PAGE_SIZE);
+      document.getElementById("rows").innerHTML=pageItems.length?pageItems.map(c=>`
+        <tr>
+          <td class="py-3 font-semibold">${semesterLabel(c.semester_number)}</td>
+          <td>${academicYearLabel(c)}</td>
+          <td class="font-semibold">${c.course_code}</td>
+          <td>${c.course_title}</td>
+          <td>${c.department_code}</td>
+          <td>${c.credit}</td>
+          <td class="capitalize">${c.course_type}</td>
+          <td><button class="editMapping rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold" data-id="${c.course_id}">Edit</button></td>
+        </tr>
+      `).join(""):`<tr><td colspan="8" class="py-4 text-slate-500 text-center">No mapped courses found.</td></tr>`;
+      document.querySelectorAll(".editMapping").forEach(btn=>btn.onclick=()=>editMapping(btn.dataset.id));
+      renderPagination(filtered.length,totalPages);
+    }
+
+    function renderPagination(total,totalPages){
+      const pg=document.getElementById("pagination");
+      if(totalPages<=1){pg.innerHTML="";return;}
+      const start=(currentPage-1)*PAGE_SIZE+1;
+      const end=Math.min(currentPage*PAGE_SIZE,total);
+      let html=`<span class="text-slate-500">Showing ${start}–${end} of ${total}</span><div class="flex gap-1 flex-wrap">`;
+      html+=`<button onclick="goPage(${currentPage-1})" ${currentPage===1?"disabled":""} class="rounded-xl border border-slate-200 px-3 py-1 text-xs font-semibold disabled:opacity-40 hover:bg-slate-100">Prev</button>`;
+      for(let p=1;p<=totalPages;p++){html+=`<button onclick="goPage(${p})" class="rounded-xl border px-3 py-1 text-xs font-semibold ${p===currentPage?"bg-indigo-600 text-white border-indigo-600":"border-slate-200 hover:bg-slate-100"}">${p}</button>`;}
+      html+=`<button onclick="goPage(${currentPage+1})" ${currentPage===totalPages?"disabled":""} class="rounded-xl border border-slate-200 px-3 py-1 text-xs font-semibold disabled:opacity-40 hover:bg-slate-100">Next</button></div>`;
+      pg.innerHTML=html;
+    }
+
+    function goPage(page){
+      const totalPages=Math.max(1,Math.ceil(filteredCourses().length/PAGE_SIZE));
+      if(page<1||page>totalPages)return;
+      currentPage=page;
+      renderTable();
+    }
+
+    function editMapping(courseId){
+      const course=courses.find(c=>String(c.course_id)===String(courseId));
+      if(!course)return;
+      document.getElementById("departmentSelect").value=course.department_id;
+      renderCourseSelect();
+      document.getElementById("courseSelect").value=course.course_id;
+      document.getElementById("semesterSelect").value=course.semester_number||1;
+      updateCourseInfo();
+      window.scrollTo({top:0,behavior:"smooth"});
+    }
+
+    document.getElementById("departmentSelect").addEventListener("change",renderCourseSelect);
+    document.getElementById("courseSelect").addEventListener("change",updateCourseInfo);
+    document.getElementById("departmentFilter").addEventListener("change",function(){filterDepartmentId=this.value;currentPage=1;renderTable();});
+    document.getElementById("semesterFilter").addEventListener("change",function(){filterSemesterNumber=this.value;currentPage=1;renderTable();});
+
+    document.getElementById("mappingForm").addEventListener("submit",async(e)=>{
+      e.preventDefault();
+      const course=courses.find(c=>String(c.course_id)===String(document.getElementById("courseSelect").value));
+      if(!course){message.textContent="Select a valid course.";message.className="text-sm text-rose-600";return;}
+      const semesterNumber=Number(document.getElementById("semesterSelect").value);
+      const body={
+        department_id: course.department_id,
+        course_code: course.course_code,
+        course_title: course.course_title,
+        credit: course.credit,
+        course_type: course.course_type,
+        linked_theory_course_id: course.linked_theory_course_id || "",
+        semester_number: semesterNumber
+      };
+      const r=await fetch(`/api/admin/courses/${course.course_id}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const j=await r.json();
+      message.textContent=j.message;
+      message.className=j.success?"text-sm text-emerald-600":"text-sm text-rose-600";
+      if(j.success){
+        const selectedCourseId=course.course_id;
+        await loadCourses();
+        document.getElementById("courseSelect").value=selectedCourseId;
+        updateCourseInfo();
+      }
+    });
+
+    async function init(){
+      if(await requireAdmin()){
+        await loadMeta();
+        await loadCourses();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

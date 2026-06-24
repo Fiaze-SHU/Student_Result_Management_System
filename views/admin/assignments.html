@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assignment Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">Assignment Management</h1>
+        <p id="welcome" class="text-sm text-slate-500 mt-1">Assign courses, teachers, tabulators, coordinators, and chairmen</p>
+      </div>
+      <a href="/common/admin-dashboard.html" class="rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold">Dashboard</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 space-y-6">
+    <section class="grid gap-6 lg:grid-cols-2">
+      <form id="offeringForm" class="panel space-y-4">
+        <h2 class="text-xl font-bold">Assign Course Teacher</h2>
+        <select name="batch_semester_id" id="offeringSemester" class="input" required></select>
+        <select name="course_id" id="offeringCourse" class="input" required></select>
+        <select name="course_teacher_id" id="courseTeacher" class="input" required></select>
+        <button class="btn bg-indigo-600 hover:bg-indigo-700">Save Offering</button>
+      </form>
+      <form id="tabulatorForm" class="panel space-y-4">
+        <h2 class="text-xl font-bold">Assign Two Tabulators</h2>
+        <select name="batch_semester_id" id="tabSemester" class="input" required></select>
+        <select name="tabulator_1_id" id="tabulator1" class="input" required></select>
+        <select name="tabulator_2_id" id="tabulator2" class="input" required></select>
+        <button class="btn bg-emerald-600 hover:bg-emerald-700">Save Tabulators</button>
+      </form>
+      <form id="coordinatorForm" class="panel space-y-4">
+        <h2 class="text-xl font-bold">Assign Exam Coordinator</h2>
+        <select name="batch_semester_id" id="coordinatorSemester" class="input" required></select>
+        <select name="exam_coordinator_id" id="coordinatorTeacher" class="input" required></select>
+        <button class="btn bg-sky-600 hover:bg-sky-700">Save Coordinator</button>
+      </form>
+      <form id="chairmanForm" class="panel space-y-4">
+        <h2 class="text-xl font-bold">Assign Chairman</h2>
+        <select name="department_id" id="chairmanDepartment" class="input" required></select>
+        <select name="chairman_id" id="chairmanTeacher" class="input" required></select>
+        <button class="btn bg-violet-600 hover:bg-violet-700">Save Chairman</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold">Auto Enroll Students</h2>
+          <p class="text-sm text-slate-500 mt-1">Enroll every student in the batch into all assigned semester courses.</p>
+        </div>
+        <div class="flex gap-3">
+          <select id="enrollSemester" class="input min-w-[260px]"></select>
+          <button id="autoEnrollBtn" class="rounded-2xl bg-slate-900 text-white px-4 py-3 text-sm font-semibold">Auto Enroll</button>
+        </div>
+      </div>
+      <p id="message" class="text-sm mt-4"></p>
+    </section>
+
+    <section class="grid gap-6 xl:grid-cols-2">
+      <div class="panel overflow-x-auto">
+        <h2 class="text-xl font-bold mb-4">Course Offerings</h2>
+        <table class="table"><thead><tr><th>Semester</th><th>Course</th><th>Teacher</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="offeringRows"></tbody>
+        </table>
+        <div id="offeringPagination" class="flex items-center justify-between mt-4 gap-2 flex-wrap text-sm"></div>
+      </div>
+      <div class="panel overflow-x-auto">
+        <h2 class="text-xl font-bold mb-4">Tabulators</h2>
+        <table class="table"><thead><tr><th>Semester</th><th>Tabulator 1</th><th>Tabulator 2</th><th>Action</th></tr></thead>
+          <tbody id="tabRows"></tbody>
+        </table>
+        <div id="tabPagination" class="flex items-center justify-between mt-4 gap-2 flex-wrap text-sm"></div>
+      </div>
+      <div class="panel overflow-x-auto">
+        <h2 class="text-xl font-bold mb-4">Coordinators</h2>
+        <table class="table"><thead><tr><th>Semester</th><th>Coordinator</th><th>Action</th></tr></thead>
+          <tbody id="coordRows"></tbody>
+        </table>
+        <div id="coordPagination" class="flex items-center justify-between mt-4 gap-2 flex-wrap text-sm"></div>
+      </div>
+      <div class="panel overflow-x-auto">
+        <h2 class="text-xl font-bold mb-4">Chairmen</h2>
+        <table class="table"><thead><tr><th>Department</th><th>Chairman</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="chairRows"></tbody>
+        </table>
+        <div id="chairPagination" class="flex items-center justify-between mt-4 gap-2 flex-wrap text-sm"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-8">Developed by Fiaze Ahamed</footer>
+
+  <script>
+    document.querySelectorAll(".panel").forEach(el => el.className = "bg-white rounded-3xl border border-slate-200 shadow-sm p-6");
+    document.querySelectorAll(".input").forEach(el => el.className = `${el.className} rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100`);
+    document.querySelectorAll(".btn").forEach(el => el.className = `${el.className} w-full rounded-2xl text-white px-4 py-3 font-semibold`);
+    document.querySelectorAll(".table").forEach(el => el.className = "w-full text-sm text-left [&_thead]:text-slate-500 [&_td]:py-3 [&_th]:py-3 [&_tbody]:divide-y [&_tbody]:divide-slate-100");
+    const message = document.getElementById("message");
+
+    // Pagination state for each section
+    const PAGE_SIZE = { offering: 15, tab: 15, coord: 5, chair: 5 };
+    let metaData = { batches: [], semesters: [], courses: [], teachers: [], departments: [] };
+    let allData = { offerings: [], tabulators: [], coordinators: [], chairmen: [] };
+    let pages = { offering: 1, tab: 1, coord: 1, chair: 1 };
+
+    async function requireAdmin(){const r=await fetch("/auth/session");const j=await r.json();if(!j.success||j.data.role!=="admin")window.location.href="/";document.getElementById("welcome").textContent=`Hi, ${j.data.name} • Welcome, ${j.data.role}`;}
+    const option = (value, label) => `<option value="${value}">${label}</option>`;
+
+    async function loadMeta(){
+      const r=await fetch("/api/admin/meta");const j=await r.json();const d=j.data;
+      metaData=d;
+      const semesters=d.semesters.map(s=>option(s.batch_semester_id,`${s.department_code} Batch ${s.batch_name} / ${s.session} - ${s.semester}`)).join("");
+      const teachers=d.teachers.map(t=>option(t.teacher_id,`${t.name} (${t.department_code})`)).join("");
+      const departments=d.departments.map(dep=>option(dep.department_id,`${dep.department_code} - ${dep.department_name}`)).join("");
+      ["offeringSemester","tabSemester","coordinatorSemester","enrollSemester"].forEach(id=>document.getElementById(id).innerHTML=semesters);
+      ["courseTeacher","tabulator1","tabulator2","coordinatorTeacher","chairmanTeacher"].forEach(id=>document.getElementById(id).innerHTML=teachers);
+      document.getElementById("chairmanDepartment").innerHTML=departments;
+      renderOfferingCourses();
+    }
+
+    function renderOfferingCourses(){
+      const semesterId=document.getElementById("offeringSemester").value;
+      const semester=metaData.semesters.find(s=>String(s.batch_semester_id)===String(semesterId));
+      const batch=metaData.batches.find(b=>String(b.batch_id)===String(semester?.batch_id));
+      const courses=metaData.courses.filter(c=>{
+        const departmentMatch=!batch||String(c.department_id)===String(batch.department_id);
+        const semesterMatch=!semester||String(c.semester_number)===String(semester.semester_number);
+        return departmentMatch&&semesterMatch;
+      });
+      document.getElementById("offeringCourse").innerHTML=courses.length
+        ? courses.map(c=>option(c.course_id,`${c.course_code} - ${c.course_title} (${c.course_type}, ${c.credit} cr)`)).join("")
+        : `<option value="">No mapped courses for this semester</option>`;
+    }
+
+    // Generic paginator renderer — returns HTML string
+    function paginator(total, currentPage, key) {
+      const pageSize = PAGE_SIZE[key] || 15;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (totalPages <= 1) return "";
+      const start = (currentPage - 1) * pageSize + 1, end = Math.min(currentPage * pageSize, total);
+      let h = `<span class="text-slate-500">Showing ${start}–${end} of ${total}</span><div class="flex gap-1 flex-wrap">`;
+      h += `<button onclick="goPage('${key}',${currentPage-1})" ${currentPage===1?"disabled":""} class="rounded-xl border border-slate-200 px-3 py-1 text-xs font-semibold disabled:opacity-40 hover:bg-slate-100">Prev</button>`;
+      for(let p=1;p<=totalPages;p++) h+=`<button onclick="goPage('${key}',${p})" class="rounded-xl border px-3 py-1 text-xs font-semibold ${p===currentPage?"bg-indigo-600 text-white border-indigo-600":"border-slate-200 hover:bg-slate-100"}">${p}</button>`;
+      h += `<button onclick="goPage('${key}',${currentPage+1})" ${currentPage===totalPages?"disabled":""} class="rounded-xl border border-slate-200 px-3 py-1 text-xs font-semibold disabled:opacity-40 hover:bg-slate-100">Next</button></div>`;
+      return h;
+    }
+
+    function goPage(key, p) {
+      const totals = { offering: allData.offerings.length, tab: allData.tabulators.length, coord: allData.coordinators.length, chair: allData.chairmen.length };
+      const pageSize = PAGE_SIZE[key] || 15;
+      const totalPages = Math.max(1, Math.ceil(totals[key] / pageSize));
+      if (p < 1 || p > totalPages) return;
+      pages[key] = p;
+      renderSection(key);
+    }
+
+    function slice(arr, key) {
+      const pageSize = PAGE_SIZE[key] || 15;
+      return arr.slice((pages[key]-1)*pageSize, pages[key]*pageSize);
+    }
+
+    function renderSection(key) {
+      if (key === "offering") {
+        const items = slice(allData.offerings, "offering");
+        document.getElementById("offeringRows").innerHTML = items.length
+          ? items.map(o=>`<tr><td>${o.batch_name}/${o.session} ${o.semester}</td><td class="font-semibold">${o.course_code}</td><td>${o.teacher_name}</td><td>${o.status}</td><td><button class="delOffering rounded-xl bg-rose-50 text-rose-700 px-3 py-2 text-xs font-semibold" data-id="${o.offering_id}">Remove</button></td></tr>`).join("")
+          : `<tr><td colspan="5" class="text-slate-500">No course offerings found.</td></tr>`;
+        document.getElementById("offeringPagination").innerHTML = paginator(allData.offerings.length, pages.offering, "offering");
+        document.querySelectorAll(".delOffering").forEach(b=>b.onclick=()=>deleteRecord(`/api/admin/offerings/${b.dataset.id}`));
+      }
+      if (key === "tab") {
+        const items = slice(allData.tabulators, "tab");
+        document.getElementById("tabRows").innerHTML = items.length
+          ? items.map(t=>`<tr><td>${t.batch_name}/${t.session} ${t.semester}</td><td>${t.tabulator_1_name}</td><td>${t.tabulator_2_name}</td><td><button class="delTab rounded-xl bg-rose-50 text-rose-700 px-3 py-2 text-xs font-semibold" data-id="${t.tabulator_id}">Remove</button></td></tr>`).join("")
+          : `<tr><td colspan="4" class="text-slate-500">No tabulators assigned.</td></tr>`;
+        document.getElementById("tabPagination").innerHTML = paginator(allData.tabulators.length, pages.tab, "tab");
+        document.querySelectorAll(".delTab").forEach(b=>b.onclick=()=>deleteRecord(`/api/admin/tabulators/${b.dataset.id}`));
+      }
+      if (key === "coord") {
+        const items = slice(allData.coordinators, "coord");
+        document.getElementById("coordRows").innerHTML = items.length
+          ? items.map(c=>`<tr><td>${c.batch_name}/${c.session} ${c.semester}</td><td>${c.coordinator_name}</td><td><button class="delCoord rounded-xl bg-rose-50 text-rose-700 px-3 py-2 text-xs font-semibold" data-id="${c.coordinator_assignment_id}">Remove</button></td></tr>`).join("")
+          : `<tr><td colspan="3" class="text-slate-500">No coordinators assigned.</td></tr>`;
+        document.getElementById("coordPagination").innerHTML = paginator(allData.coordinators.length, pages.coord, "coord");
+        document.querySelectorAll(".delCoord").forEach(b=>b.onclick=()=>deleteRecord(`/api/admin/coordinators/${b.dataset.id}`));
+      }
+      if (key === "chair") {
+        const items = slice(allData.chairmen, "chair");
+        document.getElementById("chairRows").innerHTML = items.length
+          ? items.map(c=>`<tr><td>${c.department_code}</td><td>${c.chairman_name}</td><td>${c.is_active?"Active":"Inactive"}</td><td><button class="delChair rounded-xl bg-rose-50 text-rose-700 px-3 py-2 text-xs font-semibold" data-id="${c.chairman_assignment_id}">Deactivate</button></td></tr>`).join("")
+          : `<tr><td colspan="4" class="text-slate-500">No chairmen assigned.</td></tr>`;
+        document.getElementById("chairPagination").innerHTML = paginator(allData.chairmen.length, pages.chair, "chair");
+        document.querySelectorAll(".delChair").forEach(b=>b.onclick=()=>deleteRecord(`/api/admin/chairmen/${b.dataset.id}`));
+      }
+    }
+
+    async function loadAssignments(){
+      const r=await fetch("/api/admin/assignments");const j=await r.json();const d=j.data;
+      allData.offerings=d.offerings||[];
+      allData.tabulators=d.tabulators||[];
+      allData.coordinators=d.coordinators||[];
+      allData.chairmen=d.chairmen||[];
+      pages.offering=1; pages.tab=1; pages.coord=1; pages.chair=1;
+      renderSection("offering"); renderSection("tab"); renderSection("coord"); renderSection("chair");
+    }
+
+    async function deleteRecord(url){
+      if(!confirm("Remove this assignment?"))return;
+      const r=await fetch(url,{method:"DELETE"});const j=await r.json();
+      message.textContent=j.message;message.className=j.success?"text-sm mt-4 text-emerald-600":"text-sm mt-4 text-rose-600";
+      if(j.success)await loadAssignments();
+    }
+
+    async function submit(form, url){
+      const body=Object.fromEntries(new FormData(form).entries());
+      const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const j=await r.json();message.textContent=j.message;message.className=j.success?"text-sm mt-4 text-emerald-600":"text-sm mt-4 text-rose-600";
+      if(j.success){form.reset();await loadAssignments();}
+    }
+
+    document.getElementById("offeringForm").addEventListener("submit",e=>{e.preventDefault();submit(e.target,"/api/admin/offerings");});
+    document.getElementById("offeringSemester").addEventListener("change",renderOfferingCourses);
+    document.getElementById("tabulatorForm").addEventListener("submit",e=>{e.preventDefault();submit(e.target,"/api/admin/tabulators");});
+    document.getElementById("coordinatorForm").addEventListener("submit",e=>{e.preventDefault();submit(e.target,"/api/admin/coordinators");});
+    document.getElementById("chairmanForm").addEventListener("submit",e=>{e.preventDefault();submit(e.target,"/api/admin/chairmen");});
+    document.getElementById("autoEnrollBtn").addEventListener("click",async()=>{const batch_semester_id=document.getElementById("enrollSemester").value;const r=await fetch("/api/admin/enrollments/auto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({batch_semester_id})});const j=await r.json();message.textContent=j.message+(j.data?` (${j.data.inserted} new enrollments)`:"");message.className=j.success?"text-sm mt-4 text-emerald-600":"text-sm mt-4 text-rose-600";});
+
+    requireAdmin().then(loadMeta).then(async()=>{await loadAssignments();});
+  </script>
+</body>
+</html>

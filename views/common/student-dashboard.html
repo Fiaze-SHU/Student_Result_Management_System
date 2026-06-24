@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-100 text-slate-800">
+    <header class="bg-white border-b border-slate-200">
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex items-center justify-between gap-4"
+      >
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold">Student Dashboard</h1>
+          <p id="welcome" class="text-sm text-slate-500 mt-1">Loading...</p>
+        </div>
+        <div class="flex items-center gap-3 relative">
+          <a
+            href="/common/student-dashboard.html"
+            class="hidden sm:inline-flex rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold"
+            >Dashboard</a
+          >
+          <button
+            id="profileBtn"
+            class="w-12 h-12 rounded-full bg-sky-100 text-sky-700 font-bold border border-sky-200"
+          >
+            S
+          </button>
+          <div
+            id="profileMenu"
+            class="hidden absolute right-0 top-14 w-64 bg-white border border-slate-200 rounded-3xl shadow-xl p-4 z-10"
+          >
+            <p id="profileName" class="font-bold"></p>
+            <p id="profileEmail" class="text-sm text-slate-500 mt-1"></p>
+            <p
+              id="profileRole"
+              class="text-xs uppercase tracking-wide text-sky-600 mt-3"
+            ></p>
+            <button
+              id="logoutBtn"
+              class="mt-4 w-full rounded-2xl bg-rose-50 text-rose-700 px-4 py-2 text-sm font-semibold hover:bg-rose-100"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <section class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+          <p class="text-sm text-slate-500">Current Semester</p>
+          <h2 id="currentSemester" class="text-2xl font-bold mt-2">-</h2>
+          <p id="semesterStatus" class="text-sm text-slate-500 mt-2">-</p>
+        </div>
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+          <p class="text-sm text-slate-500">SGPA</p>
+          <h2 id="sgpa" class="text-2xl font-bold mt-2">-</h2>
+        </div>
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+          <p class="text-sm text-slate-500">CGPA</p>
+          <h2 id="cgpa" class="text-2xl font-bold mt-2">-</h2>
+        </div>
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+          <p class="text-sm text-slate-500">Earned Credits</p>
+          <h2 id="earnedCredit" class="text-2xl font-bold mt-2">-</h2>
+        </div>
+      </section>
+
+      <!-- Graduation Status Section -->
+      <section id="graduationSection" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold">Graduation Status</h2>
+            <p class="text-sm text-slate-500 mt-1">Official eligibility and graduation verification details.</p>
+          </div>
+          <span id="gradBadge" class="rounded-full px-4 py-2 text-sm font-semibold uppercase tracking-wide"></span>
+        </div>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+            <p class="text-sm text-slate-500">Required Credits</p>
+            <p id="gradRequiredCredits" class="text-xl font-bold mt-1">-</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+            <p class="text-sm text-slate-500">Completed Credits</p>
+            <p id="gradCompletedCredits" class="text-xl font-bold mt-1">-</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+            <p class="text-sm text-slate-500">Graduation CGPA</p>
+            <p id="gradCgpa" class="text-xl font-bold mt-1">-</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+            <p class="text-sm text-slate-500">Failed Courses</p>
+            <p id="gradFailedCourses" class="text-xl font-bold mt-1">-</p>
+          </div>
+        </div>
+        <p id="gradNote" class="mt-4 text-sm text-slate-600"></p>
+      </section>
+
+      <section
+        class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6"
+      >
+        <div
+          class="flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+        >
+          <div>
+            <h2 class="text-xl font-bold">Semester Results</h2>
+            <p class="text-sm text-slate-500 mt-1">
+              Component marks and published result details only.
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <select
+              id="semesterSelect"
+              class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+            ></select>
+            <button
+              id="printResultBtn"
+              class="rounded-2xl bg-slate-900 text-white px-4 py-3 text-sm font-semibold"
+            >
+              Print
+            </button>
+          </div>
+        </div>
+        <div id="resultSummary" class="mt-5 grid gap-3 sm:grid-cols-3"></div>
+        <div id="courseResults" class="mt-6 grid gap-4 lg:grid-cols-2"></div>
+      </section>
+
+      <section
+        class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6"
+      >
+        <h2 class="text-xl font-bold">Course Registration</h2>
+        <div class="mt-5 grid gap-4 lg:grid-cols-2">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="font-bold text-slate-800">Retake Eligible</h3>
+              <span id="retakeEligibleCount" class="rounded-full bg-white border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">0</span>
+            </div>
+            <div id="retakeEligibleCourses" class="mt-4 grid gap-3"></div>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="font-bold text-slate-800">Improvement Eligible</h3>
+              <span id="improvementEligibleCount" class="rounded-full bg-white border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">0</span>
+            </div>
+            <div id="improvementEligibleCourses" class="mt-4 grid gap-3"></div>
+          </div>
+        </div>
+        <form
+          id="registrationForm"
+          class="mt-6 grid gap-3 lg:grid-cols-[180px_1fr_1fr_auto]"
+        >
+          <select
+            name="request_type"
+            id="registrationType"
+            class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+            required
+          >
+            <option value="retake">Retake</option>
+            <option value="improvement">Improvement</option>
+          </select>
+          <select
+            name="offering_id"
+            id="registrationOffering"
+            class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+            required
+          ></select>
+          <input
+            name="reason"
+            class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+            placeholder="Reason"
+          />
+          <button
+            id="registrationSubmitBtn"
+            class="rounded-2xl bg-slate-900 text-white px-5 py-3 text-sm font-semibold"
+          >
+            Submit
+          </button>
+        </form>
+        <p id="registrationMessage" class="text-sm mt-4"></p>
+        <div
+          id="registrationEligibility"
+          class="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600"
+        ></div>
+      </section>
+    </main>
+
+    <footer class="text-center text-xs text-slate-500 py-8">
+      Developed by Fiaze Ahamed
+    </footer>
+
+    <script>
+      const profileBtn = document.getElementById("profileBtn");
+      const profileMenu = document.getElementById("profileMenu");
+      profileBtn.addEventListener("click", () =>
+        profileMenu.classList.toggle("hidden"),
+      );
+      document
+        .getElementById("logoutBtn")
+        .addEventListener("click", async () => {
+          await fetch("/auth/logout");
+          window.location.href = "/";
+        });
+
+      const value = (item) =>
+        item === null || item === undefined ? "-" : item;
+      let registrationOptions = [];
+
+      function courseCard(course) {
+        const isLab = course.course_type === "lab";
+        const componentRows = isLab
+          ? `
+          <div><span>Attendance /10</span><strong>${value(course.attendance_mark)}</strong></div>
+          <div><span>Continuous Lab /45</span><strong>${value(course.continuous_lab_performance_mark)}</strong></div>
+          <div><span>Overall /55</span><strong>${value(course.overall_assessment_mark)}</strong></div>
+        `
+          : `
+          <div><span>Attendance /10</span><strong>${value(course.attendance_mark)}</strong></div>
+          <div><span>CT /10</span><strong>${value(course.ct_mark)}</strong></div>
+          <div><span>Mid /20</span><strong>${value(course.mid_mark)}</strong></div>
+          <div><span>Overall /40</span><strong>${value(course.overall_assessment_mark)}</strong></div>
+        `;
+
+        return `
+        <article class="rounded-3xl border border-slate-200 bg-slate-50 p-5">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-lg">${course.course_code}</h3>
+              <p class="text-sm text-slate-500 mt-1">${course.course_title}</p>
+            </div>
+            <span class="rounded-full bg-white border border-slate-200 px-3 py-1 text-xs font-semibold uppercase">${course.course_type}</span>
+          </div>
+          <div class="mt-5 grid gap-3 text-sm [&_div]:flex [&_div]:items-center [&_div]:justify-between [&_div]:rounded-2xl [&_div]:bg-white [&_div]:px-4 [&_div]:py-3 [&_span]:text-slate-500">
+            ${componentRows}
+            <div><span>Letter Grade</span><strong>${value(course.letter_grade)}</strong></div>
+            <div><span>Grade Point</span><strong>${value(course.grade_point)}</strong></div>
+            <div><span>Earned Credit</span><strong>${value(course.earned_credit)}</strong></div>
+            <div><span>Attempt</span><strong>${value(course.attempt_type)}</strong></div>
+            <div><span>Note</span><strong>${value(course.remarks)}</strong></div>
+          </div>
+        </article>
+      `;
+      }
+
+      async function loadSemesterResults(batchSemesterId) {
+        const response = await fetch(
+          `/api/student/semester/${batchSemesterId}/results`,
+        );
+        const result = await response.json();
+        if (!result.success) return;
+
+        const summary = result.data.summary;
+        document.getElementById("resultSummary").innerHTML = `
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4"><p class="text-sm text-slate-500">SGPA</p><p class="text-xl font-bold">${value(summary?.sgpa)}</p></div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4"><p class="text-sm text-slate-500">CGPA</p><p class="text-xl font-bold">${value(summary?.cgpa)}</p></div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4"><p class="text-sm text-slate-500">Earned Credit</p><p class="text-xl font-bold">${value(summary?.earned_credit)}</p></div>
+      `;
+        document.getElementById("courseResults").innerHTML = result.data.courses
+          .length
+          ? result.data.courses.map(courseCard).join("")
+          : `<p class="text-slate-500">No courses found for this semester.</p>`;
+      }
+
+      async function loadDashboard() {
+        const sessionResponse = await fetch("/auth/session");
+        const sessionResult = await sessionResponse.json();
+        if (!sessionResult.success || sessionResult.data.role !== "student") {
+          window.location.href = "/";
+          return;
+        }
+
+        const user = sessionResult.data;
+        document.getElementById("welcome").textContent =
+          `Hi, ${user.name} • Welcome, ${user.role}`;
+        document.getElementById("profileName").textContent = user.name;
+        document.getElementById("profileEmail").textContent = user.email;
+        document.getElementById("profileRole").textContent = user.role;
+        profileBtn.textContent = user.name.charAt(0).toUpperCase();
+
+        const dashResponse = await fetch("/api/student/dashboard");
+        const dash = await dashResponse.json();
+        if (dash.success) {
+          document.getElementById("currentSemester").textContent =
+            dash.data.currentSemester?.semester || "-";
+          document.getElementById("semesterStatus").textContent =
+            dash.data.currentSemester?.result_status === "published"
+              ? "Published"
+              : dash.data.currentSemester?.display_academic_status || dash.data.currentSemester?.academic_status || "-";
+          document.getElementById("sgpa").textContent = value(
+            dash.data.summary.sgpa,
+          );
+          document.getElementById("cgpa").textContent = value(
+            dash.data.summary.cgpa,
+          );
+          document.getElementById("earnedCredit").textContent = value(
+            dash.data.summary.earned_credit,
+          );
+
+          const currentPublishedSemester = dash.data.currentSemester?.result_status === "published"
+            ? Number(dash.data.currentSemester?.semester_number || 0)
+            : 0;
+          const fallbackCgpa = Number(dash.data.summary.cgpa || 0);
+          const gradData = dash.data.graduation || {
+            total_required_credit: "-",
+            completed_credit: dash.data.summary.earned_credit || 0,
+            cgpa: dash.data.summary.cgpa || 0,
+            failed_courses: "-",
+            published_semesters: currentPublishedSemester,
+            required_cgpa: 2.5,
+            status: currentPublishedSemester >= 8
+              ? fallbackCgpa >= 2.5 ? "eligible" : "withheld"
+              : "in_progress",
+          };
+          const gradSection = document.getElementById("graduationSection");
+          gradSection.classList.remove("hidden");
+          document.getElementById("gradRequiredCredits").textContent = value(gradData.total_required_credit);
+          document.getElementById("gradCompletedCredits").textContent = value(gradData.completed_credit);
+          document.getElementById("gradCgpa").textContent = value(gradData.cgpa);
+          document.getElementById("gradFailedCourses").textContent = value(gradData.failed_courses);
+
+          const badge = document.getElementById("gradBadge");
+          const labels = {
+            eligible: "Eligible for Graduation",
+            graduated: "Graduated",
+            withheld: "Not Eligible for Graduation",
+            in_progress: "In Progress",
+          };
+          badge.textContent = labels[gradData.status] || gradData.status.replace("_", " ");
+          badge.className = "rounded-full px-4 py-2 text-sm font-semibold uppercase tracking-wide ";
+          if (gradData.status === "eligible") {
+            badge.className += "bg-emerald-100 text-emerald-800 border border-emerald-200";
+          } else if (gradData.status === "graduated") {
+            badge.className += "bg-sky-100 text-sky-800 border border-sky-200";
+          } else if (gradData.status === "withheld") {
+            badge.className += "bg-amber-100 text-amber-800 border border-amber-200";
+          } else {
+            badge.className += "bg-slate-100 text-slate-800 border border-slate-200";
+          }
+          const publishedSemesters = Number(gradData.published_semesters || 0);
+          const gradNote = document.getElementById("gradNote");
+          if (gradData.status === "eligible") {
+            gradNote.textContent = "All 8 semesters are published, CGPA requirement is satisfied, and no F grade was found.";
+          } else if (gradData.status === "graduated") {
+            gradNote.textContent = "Graduation has been completed.";
+          } else if (gradData.status === "withheld") {
+            gradNote.textContent = "Graduation is not eligible because required CGPA, credit, or no-F-grade condition is not satisfied.";
+          } else {
+            gradNote.textContent = `${publishedSemesters}/8 semesters are published. Final graduation eligibility will be confirmed after all 8 semesters are published.`;
+          }
+        }
+
+        const semesterResponse = await fetch("/api/student/semesters");
+        const semesterResult = await semesterResponse.json();
+        const select = document.getElementById("semesterSelect");
+        select.innerHTML = semesterResult.data
+          .map(
+            (semester) => {
+              const status = semester.result_status === "published"
+                ? "Published"
+                : semester.display_academic_status || semester.academic_status;
+              return `<option value="${semester.batch_semester_id}">${semester.semester} - ${status}</option>`;
+            },
+          )
+          .join("");
+        const currentSemesterRow = semesterResult.data.find(
+          (semester) => String(semester.batch_semester_id) === String(dash.data.currentSemester?.batch_semester_id),
+        );
+        if (currentSemesterRow) {
+          const status = currentSemesterRow.result_status === "published"
+            ? "Published"
+            : currentSemesterRow.display_academic_status || currentSemesterRow.academic_status || "-";
+          document.getElementById("semesterStatus").textContent = status;
+        }
+        if (semesterResult.data.length) {
+          await loadSemesterResults(select.value);
+        }
+        select.addEventListener("change", () =>
+          loadSemesterResults(select.value),
+        );
+        document
+          .getElementById("printResultBtn")
+          .addEventListener("click", () => window.print());
+        await loadRegistrationOptions();
+      }
+
+      async function loadRegistrationOptions() {
+        const response = await fetch("/api/student/registration-options");
+        const result = await response.json();
+        const typeSelect = document.getElementById("registrationType");
+        const offeringSelect = document.getElementById("registrationOffering");
+        if (!result.success || !result.data.length) {
+          registrationOptions = [];
+          typeSelect.innerHTML = `<option value="">No eligible request</option>`;
+          offeringSelect.innerHTML = `<option value="">No eligible course</option>`;
+          renderEligibleCourseLists();
+          updateRegistrationOfferingOptions();
+          document.getElementById("registrationEligibility").textContent = "No course is available for retake or improvement request.";
+          return;
+        }
+        registrationOptions = result.data;
+        renderEligibleCourseLists();
+        updateRegistrationTypeOptions();
+      }
+
+      function resultLine(course) {
+        if (!course.published_letter_grade) {
+          return "No published result";
+        }
+        return `${course.published_letter_grade || "-"}${course.published_grade_point !== null && course.published_grade_point !== undefined ? ` (GP ${course.published_grade_point})` : ""}`;
+      }
+
+      function requestCard(course, requestType) {
+        const badgeClass = requestType === "retake"
+          ? "bg-rose-100 text-rose-700"
+          : "bg-indigo-100 text-indigo-700";
+        const attemptText = requestType === "retake"
+          ? `Retake attempts: ${course.retake_attempt_count || 0}`
+          : `Improvement attempts: ${course.improvement_attempt_count || 0}/${course.improvement_attempt_limit || 2}`;
+        return `
+          <article class="rounded-2xl border border-slate-200 bg-white p-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h4 class="font-bold">${course.course_code}</h4>
+                <p class="text-xs text-slate-500 mt-1">${course.course_title}</p>
+              </div>
+              <span class="rounded-full px-3 py-1 text-xs font-semibold ${badgeClass}">${requestType}</span>
+            </div>
+            <div class="mt-3 text-xs text-slate-600 space-y-1">
+              <p>Result: <strong>${resultLine(course)}</strong></p>
+              <p>${attemptText}</p>
+            </div>
+            <button type="button" class="selectRequestBtn mt-3 rounded-xl bg-slate-900 text-white px-3 py-2 text-xs font-semibold" data-type="${requestType}" data-offering="${course.offering_id}">Select</button>
+          </article>
+        `;
+      }
+
+      function renderEligibleCourseLists() {
+        const retakeCourses = registrationOptions.filter((course) => course.retake_eligible);
+        const improvementCourses = registrationOptions.filter((course) => course.improvement_eligible);
+        document.getElementById("retakeEligibleCount").textContent = retakeCourses.length;
+        document.getElementById("improvementEligibleCount").textContent = improvementCourses.length;
+        document.getElementById("retakeEligibleCourses").innerHTML = retakeCourses.length
+          ? retakeCourses.map((course) => requestCard(course, "retake")).join("")
+          : `<p class="text-sm text-slate-500">No retake eligible courses.</p>`;
+        document.getElementById("improvementEligibleCourses").innerHTML = improvementCourses.length
+          ? improvementCourses.map((course) => requestCard(course, "improvement")).join("")
+          : `<p class="text-sm text-slate-500">No improvement eligible courses.</p>`;
+
+        document.querySelectorAll(".selectRequestBtn").forEach((button) => {
+          button.addEventListener("click", () => {
+            document.getElementById("registrationType").value = button.dataset.type;
+            updateRegistrationOfferingOptions();
+            document.getElementById("registrationOffering").value = button.dataset.offering;
+            updateRegistrationEligibility();
+          });
+        });
+      }
+
+      function updateRegistrationTypeOptions() {
+        const typeSelect = document.getElementById("registrationType");
+        const types = [];
+        if (registrationOptions.some((course) => course.retake_eligible)) {
+          types.push({ value: "retake", label: "Retake" });
+        }
+        if (registrationOptions.some((course) => course.improvement_eligible)) {
+          types.push({ value: "improvement", label: "Improvement" });
+        }
+
+        typeSelect.innerHTML = types.length
+          ? types.map((type) => `<option value="${type.value}">${type.label}</option>`).join("")
+          : `<option value="">No eligible request</option>`;
+        typeSelect.disabled = !types.length;
+        updateRegistrationOfferingOptions();
+      }
+
+      function updateRegistrationOfferingOptions() {
+        const typeSelect = document.getElementById("registrationType");
+        const offeringSelect = document.getElementById("registrationOffering");
+        const requestType = typeSelect.value;
+        const eligibleCourses = registrationOptions.filter((course) =>
+          requestType === "retake" ? course.retake_eligible : course.improvement_eligible
+        );
+
+        offeringSelect.innerHTML = eligibleCourses.length
+          ? eligibleCourses.map((course) => {
+              const attempts = requestType === "retake"
+                ? `retake attempts ${course.retake_attempt_count || 0}`
+                : `improvement attempts ${course.improvement_attempt_count || 0}/${course.improvement_attempt_limit || 2}`;
+              return `<option value="${course.offering_id}">${course.semester} - ${course.course_code} - ${course.course_title} (${attempts})</option>`;
+            }).join("")
+          : `<option value="">No eligible course</option>`;
+        offeringSelect.disabled = !eligibleCourses.length;
+        updateRegistrationEligibility();
+      }
+
+      function updateRegistrationEligibility() {
+        const select = document.getElementById("registrationOffering");
+        const typeSelect = document.getElementById("registrationType");
+        const submitBtn = document.getElementById("registrationSubmitBtn");
+        const panel = document.getElementById("registrationEligibility");
+        const course = registrationOptions.find((item) => String(item.offering_id) === String(select.value));
+        const canSubmit = Boolean(course && typeSelect.value);
+        submitBtn.disabled = !canSubmit;
+        submitBtn.classList.toggle("opacity-50", !canSubmit);
+        submitBtn.classList.toggle("cursor-not-allowed", !canSubmit);
+
+        if (!course) {
+          panel.textContent = "No eligible course selected.";
+          return;
+        }
+
+        const requestType = typeSelect.value;
+        const attempts = requestType === "retake"
+          ? `Retake attempts: ${course.retake_attempt_count || 0}`
+          : `Improvement attempts: ${course.improvement_attempt_count || 0}/${course.improvement_attempt_limit || 2}`;
+        panel.innerHTML = `
+          <div class="font-semibold text-slate-700">${course.course_code} - ${course.course_title}</div>
+          <div class="mt-2">Published result: <strong>${resultLine(course)}</strong></div>
+          <div class="mt-1">${attempts}</div>
+          <div class="mt-1">${course.eligibility_note}</div>
+        `;
+      }
+
+      document
+        .getElementById("registrationForm")
+        .addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const body = Object.fromEntries(new FormData(event.target).entries());
+          if (!body.request_type) {
+            const message = document.getElementById("registrationMessage");
+            message.textContent = "This course is not eligible for retake or improvement.";
+            message.className = "text-sm mt-4 text-rose-600";
+            return;
+          }
+          const response = await fetch(
+            "/api/student/course-registration-requests",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            },
+          );
+          const result = await response.json();
+          const message = document.getElementById("registrationMessage");
+          message.textContent = result.message;
+          message.className = result.success
+            ? "text-sm mt-4 text-emerald-600"
+            : "text-sm mt-4 text-rose-600";
+          if (result.success) {
+            event.target.reset();
+            await loadRegistrationOptions();
+          }
+        });
+
+      document
+        .getElementById("registrationOffering")
+        .addEventListener("change", updateRegistrationEligibility);
+      document
+        .getElementById("registrationType")
+        .addEventListener("change", updateRegistrationOfferingOptions);
+
+      loadDashboard();
+    </script>
+  </body>
+</html>

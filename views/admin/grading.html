@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grading System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-white border-b border-slate-200"><div class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between"><div><h1 class="text-2xl font-bold">Grading System</h1><p id="welcome" class="text-sm text-slate-500 mt-1">Manage marks ranges and grade points</p></div><a href="/common/admin-dashboard.html" class="rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold">Dashboard</a></div></header>
+  <main class="max-w-7xl mx-auto px-4 py-8 grid gap-6 lg:grid-cols-[360px_1fr]">
+    <form id="gradeForm" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <h2 class="text-xl font-bold">Save Grade</h2>
+      <input type="hidden" name="grade_id">
+      <input name="min_mark" type="number" step="0.01" class="input" placeholder="Minimum mark" required>
+      <input name="max_mark" type="number" step="0.01" class="input" placeholder="Maximum mark" required>
+      <input name="letter_grade" class="input" placeholder="Letter grade" required>
+      <input name="grade_point" type="number" step="0.01" class="input" placeholder="Grade point" required>
+      <p id="message" class="text-sm"></p>
+      <button class="w-full rounded-2xl bg-indigo-600 text-white px-4 py-3 font-semibold hover:bg-indigo-700">Save Grade</button>
+    </form>
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
+      <h2 class="text-xl font-bold mb-4">Current Rules</h2>
+      <table class="w-full text-sm"><thead class="text-left text-slate-500"><tr><th class="py-3">Marks</th><th>Letter</th><th>Point</th><th>Action</th></tr></thead><tbody id="rows" class="divide-y divide-slate-100"></tbody></table>
+    </section>
+  </main>
+  <footer class="text-center text-xs text-slate-500 py-8">Developed by Fiaze Ahamed</footer>
+  <script>
+    document.querySelectorAll(".input").forEach(el=>el.className="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100");
+    let grades = [];
+    async function requireAdmin(){const r=await fetch("/auth/session");const j=await r.json();if(!j.success||j.data.role!=="admin")window.location.href="/";document.getElementById("welcome").textContent=`Hi, ${j.data.name} - Welcome, ${j.data.role}`;}
+    async function loadGrades(){const r=await fetch("/api/admin/grading");const j=await r.json();grades=j.data||[];document.getElementById("rows").innerHTML=grades.map(g=>`<tr><td class="py-3">${g.min_mark} - ${g.max_mark}</td><td class="font-bold">${g.letter_grade}</td><td>${g.grade_point}</td><td class="space-x-2 whitespace-nowrap"><button class="editBtn rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold" data-id="${g.grade_id}">Edit</button><button class="deleteBtn rounded-xl bg-rose-50 text-rose-700 px-3 py-2 text-xs font-semibold" data-id="${g.grade_id}">Delete</button></td></tr>`).join("");document.querySelectorAll(".editBtn").forEach(b=>b.onclick=()=>editGrade(b.dataset.id));document.querySelectorAll(".deleteBtn").forEach(b=>b.onclick=()=>deleteGrade(b.dataset.id));}
+    function editGrade(id){const item=grades.find(g=>String(g.grade_id)===String(id));if(!item)return;const form=document.getElementById("gradeForm");form.grade_id.value=item.grade_id;form.min_mark.value=item.min_mark;form.max_mark.value=item.max_mark;form.letter_grade.value=item.letter_grade;form.grade_point.value=item.grade_point;window.scrollTo({top:0,behavior:"smooth"});}
+    async function deleteGrade(id){if(!confirm("Delete this grade rule?"))return;const r=await fetch(`/api/admin/grading/${id}`,{method:"DELETE"});const j=await r.json();document.getElementById("message").textContent=j.message;document.getElementById("message").className=j.success?"text-sm text-emerald-600":"text-sm text-rose-600";if(j.success)await loadGrades();}
+    document.getElementById("gradeForm").addEventListener("submit",async(e)=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.target).entries());const isEdit=Boolean(body.grade_id);const r=await fetch(isEdit?`/api/admin/grading/${body.grade_id}`:"/api/admin/grading",{method:isEdit?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();document.getElementById("message").textContent=j.message;document.getElementById("message").className=j.success?"text-sm text-emerald-600":"text-sm text-rose-600";if(j.success){e.target.reset();await loadGrades();}});
+    requireAdmin().then(loadGrades);
+  </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold">Teacher Dashboard</h1>
+        <p id="welcome" class="text-sm text-slate-500 mt-1">Loading...</p>
+      </div>
+      <div class="flex items-center gap-3 relative">
+        <a href="/common/teacher-dashboard.html" class="hidden sm:inline-flex rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold">Dashboard</a>
+        <button id="profileBtn" class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 font-bold border border-emerald-200">T</button>
+        <div id="profileMenu" class="hidden absolute right-0 top-14 w-64 bg-white border border-slate-200 rounded-3xl shadow-xl p-4 z-10">
+          <p id="profileName" class="font-bold"></p>
+          <p id="profileEmail" class="text-sm text-slate-500 mt-1"></p>
+          <p id="profileRole" class="text-xs uppercase tracking-wide text-emerald-600 mt-3"></p>
+          <button id="logoutBtn" class="mt-4 w-full rounded-2xl bg-rose-50 text-rose-700 px-4 py-2 text-sm font-semibold hover:bg-rose-100">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <section id="cards" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></section>
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-8">Developed by Fiaze Ahamed</footer>
+
+  <script>
+    const cards = document.getElementById("cards");
+    const profileBtn = document.getElementById("profileBtn");
+    const profileMenu = document.getElementById("profileMenu");
+    profileBtn.addEventListener("click", () => profileMenu.classList.toggle("hidden"));
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch("/auth/logout");
+      window.location.href = "/";
+    });
+
+    function card(title, label, text, href) {
+      return `
+        <button class="moduleBtn bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition p-7 min-h-[260px] text-left" data-destination="${href}">
+          <span class="text-sm font-semibold text-emerald-600">${label}</span>
+          <h2 class="text-2xl font-bold mt-4">${title}</h2>
+          <p class="text-slate-500 mt-3">${text}</p>
+        </button>
+      `;
+    }
+
+    async function loadDashboard() {
+      const sessionResponse = await fetch("/auth/session");
+      const sessionResult = await sessionResponse.json();
+      if (!sessionResult.success || sessionResult.data.role !== "teacher") {
+        window.location.href = "/";
+        return;
+      }
+
+      const user = sessionResult.data;
+      document.getElementById("welcome").textContent = `Hi, ${user.name} • Welcome, ${user.role}`;
+      document.getElementById("profileName").textContent = user.name;
+      document.getElementById("profileEmail").textContent = user.email;
+      document.getElementById("profileRole").textContent = user.role;
+      profileBtn.textContent = user.name.charAt(0).toUpperCase();
+
+      const response = await fetch("/api/teacher/responsibilities");
+      const result = await response.json();
+      const r = result.data.responsibilities;
+      const items = [];
+
+      if (r.courseTeacher) {
+        items.push(card("Course Teacher Management", "Marks", "Class completion, component marks, and first examiner final marks.", "/teacher/course-teacher.html"));
+      }
+      if (r.tabulator) {
+        items.push(card("Tabulator Management", "Tabulation", "Enter second examiner marks, handle third examiner, and submit tabulation.", "/tabulator/dashboard.html"));
+      }
+      if (r.coordinator) {
+        items.push(card("Coordinator Management", "Coordinator", "Approve requests, verify tabulation, generate and publish results.", "/coordinator/dashboard.html"));
+      }
+      if (r.chairman) {
+        items.push(card("Chairman Management", "Chairman", "Review generated results and approve publication requests.", "/chairman/dashboard.html"));
+      }
+
+      cards.innerHTML = items.join("");
+      document.querySelectorAll(".moduleBtn").forEach((btn) => {
+        btn.addEventListener("click", () => window.location.href = btn.dataset.destination);
+      });
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

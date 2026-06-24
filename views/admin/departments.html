@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Department Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">Department Management</h1>
+        <p id="welcome" class="text-sm text-slate-500 mt-1">Create and update departments</p>
+      </div>
+      <a href="/common/admin-dashboard.html" class="rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold">Dashboard</a>
+    </div>
+  </header>
+  <main class="max-w-7xl mx-auto px-4 py-8 grid gap-6 lg:grid-cols-[360px_1fr]">
+    <form id="departmentForm" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <h2 class="text-xl font-bold">Save Department</h2>
+      <input type="hidden" name="department_id" id="departmentId">
+      <input name="department_name" id="departmentName" class="input" placeholder="Department name" required>
+      <input name="department_code" id="departmentCode" class="input" placeholder="Department code" required>
+      <p id="message" class="text-sm"></p>
+      <button class="w-full rounded-2xl bg-indigo-600 text-white px-4 py-3 font-semibold hover:bg-indigo-700">Save Department</button>
+    </form>
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
+      <h2 class="text-xl font-bold mb-4">Departments</h2>
+      <table class="w-full text-sm"><thead class="text-left text-slate-500"><tr><th class="py-3">Code</th><th>Name</th><th>Action</th></tr></thead><tbody id="rows" class="divide-y divide-slate-100"></tbody></table>
+    </section>
+  </main>
+  <footer class="text-center text-xs text-slate-500 py-8">Developed by Fiaze Ahamed</footer>
+  <script>
+    document.querySelectorAll(".input").forEach((el) => el.className = "w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100");
+    const form = document.getElementById("departmentForm");
+    const message = document.getElementById("message");
+    let departments = [];
+    async function requireAdmin() {
+      const res = await fetch("/auth/session");
+      const result = await res.json();
+      if (!result.success || result.data.role !== "admin") window.location.href = "/";
+      document.getElementById("welcome").textContent = `Hi, ${result.data.name} • Welcome, ${result.data.role}`;
+    }
+    async function loadDepartments() {
+      const res = await fetch("/api/admin/departments");
+      const result = await res.json();
+      departments = result.data;
+      document.getElementById("rows").innerHTML = departments.map((d) => `
+        <tr><td class="py-3 font-semibold">${d.department_code}</td><td>${d.department_name}</td><td class="space-x-2 whitespace-nowrap"><button class="editBtn rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold" data-id="${d.department_id}">Edit</button><button class="deleteBtn rounded-xl bg-rose-50 text-rose-700 px-3 py-2 text-xs font-semibold" data-id="${d.department_id}">Delete</button></td></tr>`).join("");
+      document.querySelectorAll(".editBtn").forEach((btn) => btn.addEventListener("click", () => {
+        const d = departments.find((item) => item.department_id == btn.dataset.id);
+        document.getElementById("departmentId").value = d.department_id;
+        document.getElementById("departmentName").value = d.department_name;
+        document.getElementById("departmentCode").value = d.department_code;
+      }));
+      document.querySelectorAll(".deleteBtn").forEach((btn) => btn.addEventListener("click", async () => {
+        if (!confirm("Delete this department?")) return;
+        const res = await fetch(`/api/admin/departments/${btn.dataset.id}`, { method: "DELETE" });
+        const result = await res.json();
+        message.textContent = result.message;
+        message.className = result.success ? "text-sm text-emerald-600" : "text-sm text-rose-600";
+        if (result.success) await loadDepartments();
+      }));
+    }
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const body = Object.fromEntries(new FormData(form).entries());
+      const res = await fetch("/api/admin/departments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const result = await res.json();
+      message.textContent = result.message;
+      message.className = result.success ? "text-sm text-emerald-600" : "text-sm text-rose-600";
+      if (result.success) { form.reset(); await loadDepartments(); }
+    });
+    requireAdmin().then(loadDepartments);
+  </script>
+</body>
+</html>

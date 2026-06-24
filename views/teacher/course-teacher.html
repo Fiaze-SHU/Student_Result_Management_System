@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Course Teacher Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">Course Teacher Management</h1>
+        <p id="welcome" class="text-sm text-slate-500 mt-1">Component marks, attendance status, and first examiner marks</p>
+      </div>
+      <a href="/common/teacher-dashboard.html" class="rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold">Dashboard</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 space-y-6">
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold">Assigned Courses</h2>
+          <p class="text-sm text-slate-500 mt-1">Select a course to manage students and marks.</p>
+        </div>
+        <select id="courseSelect" class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 min-w-[320px]"></select>
+      </div>
+      <div id="courseInfo" class="mt-5 grid gap-3 md:grid-cols-4"></div>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <button id="saveComponentBtn" class="rounded-2xl bg-indigo-600 text-white px-4 py-3 text-sm font-semibold hover:bg-indigo-700">Save Component Marks</button>
+        <button id="submitCourseworkBtn" class="rounded-2xl bg-slate-900 text-white px-4 py-3 text-sm font-semibold">Submit CT/Mid</button>
+        <button id="submitAttendanceBtn" class="rounded-2xl bg-amber-600 text-white px-4 py-3 text-sm font-semibold hover:bg-amber-700">Submit Attendance</button>
+        <button id="saveFinalBtn" class="rounded-2xl bg-sky-600 text-white px-4 py-3 text-sm font-semibold hover:bg-sky-700">Save Final Marks</button>
+        <button id="submitFinalBtn" class="rounded-2xl bg-rose-600 text-white px-4 py-3 text-sm font-semibold hover:bg-rose-700">Submit and Lock Final</button>
+      </div>
+      <p id="message" class="text-sm mt-4"></p>
+    </section>
+
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
+      <h2 class="text-xl font-bold mb-4">Students and Marks</h2>
+      <table class="w-full text-sm text-left">
+        <thead class="text-slate-500">
+          <tr id="tableHead"><th class="py-3">Student</th><th>Roll</th><th>Attendance</th><th id="midHeads"></th><th>Overall</th><th>Final</th><th>Status / Unlock</th></tr>
+        </thead>
+        <tbody id="studentRows" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </section>
+
+    <!-- Unlock Requests section embedded in this page -->
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
+      <h2 class="text-xl font-bold mb-4">My Unlock Requests</h2>
+      <table class="w-full text-sm text-left">
+        <thead class="text-slate-500"><tr><th class="py-3">Reference</th><th>Reason</th><th>Status</th><th>Requested</th></tr></thead>
+        <tbody id="unlockReqRows" class="divide-y divide-slate-100"></tbody>
+      </table>
+      <p id="unlockMsg" class="text-sm mt-3"></p>
+    </section>
+  </main>
+
+  <!-- Inline unlock modal -->
+  <div id="unlockModal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 w-full max-w-md mx-4">
+      <h3 class="text-lg font-bold mb-1">Request Unlock</h3>
+      <p id="unlockModalDesc" class="text-sm text-slate-500 mb-4"></p>
+      <textarea id="unlockReason" class="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 min-h-[100px]" placeholder="Reason for unlock request"></textarea>
+      <div class="flex gap-3 mt-4">
+        <button id="unlockSubmitBtn" class="flex-1 rounded-2xl bg-indigo-600 text-white px-4 py-3 font-semibold hover:bg-indigo-700">Submit Request</button>
+        <button id="unlockCancelBtn" class="flex-1 rounded-2xl bg-slate-100 text-slate-800 px-4 py-3 font-semibold hover:bg-slate-200">Cancel</button>
+      </div>
+      <p id="unlockModalMsg" class="text-sm mt-3"></p>
+    </div>
+  </div>
+
+  <footer class="text-center text-xs text-slate-500 py-8">Developed by Fiaze Ahamed</footer>
+
+  <script>
+    let courses = [];
+    let current = null;
+    let students = [];
+    const message = document.getElementById("message");
+
+    function input(name, id, value = "", locked = false) {
+      return `<input data-name="${name}" data-id="${id}" value="${value ?? ""}" ${locked ? "disabled" : ""} type="number" step="0.01" class="w-24 rounded-xl border border-slate-200 px-3 py-2 outline-none focus:border-emerald-500">`;
+    }
+    const setMessage = (text, ok = true) => { message.textContent = text; message.className = ok ? "text-sm mt-4 text-emerald-600" : "text-sm mt-4 text-rose-600"; };
+
+    async function requireTeacher(){const r=await fetch("/auth/session");const j=await r.json();if(!j.success||j.data.role!=="teacher")window.location.href="/";document.getElementById("welcome").textContent=`Hi, ${j.data.name} • Welcome, ${j.data.role}`;}
+
+    async function loadCourses(){
+      const r=await fetch("/api/teacher/courses");const j=await r.json();courses=j.data||[];
+      document.getElementById("courseSelect").innerHTML=courses.map(c=>`<option value="${c.offering_id}">${c.course_code} - ${c.batch_name}/${c.session} ${c.semester}</option>`).join("");
+      if(courses.length) await loadCourse(courses[0].offering_id);
+      else document.getElementById("studentRows").innerHTML=`<tr><td class="py-4 text-slate-500">No assigned courses found.</td></tr>`;
+    }
+
+    async function loadCourse(offeringId){
+      current = courses.find(c=>String(c.offering_id)===String(offeringId));
+      const r=await fetch(`/api/teacher/offerings/${offeringId}/students`);const j=await r.json();
+      if(!j.success){setMessage(j.message,false);return;}
+      students=j.data.students;
+      // Always update deadline_at from the fresh server response so we display the actual saved value
+      if(j.data.offering && j.data.offering.deadline_at !== undefined){
+        current = {...current, ...j.data.offering};
+      }
+      renderCourse();
+      renderStudents();
+    }
+
+    function renderCourse(){
+      const deadlineDate = current.deadline_at ? new Date(current.deadline_at.replace(" ", "T")) : null;
+      const deadlinePassed = deadlineDate && deadlineDate <= new Date();
+      const deadlineLabel = deadlineDate
+        ? deadlineDate.toLocaleString()+(deadlinePassed?" <span class=\"text-rose-600 font-bold\">(PASSED — marks locked)</span>":"")
+        : "Not set";
+      const classCompleted = Boolean(current.is_class_completed);
+      document.getElementById("courseInfo").innerHTML=[
+        ["Course", `${current.course_code} (${current.course_type})`],
+        ["Batch", `${current.batch_name} / ${current.session}`],
+        ["Semester", current.semester],
+        ["Class Status", classCompleted ? "Completed - attendance open" : "Pending - coordinator notice required"],
+        ["Deadline", deadlineLabel]
+      ].map(([k,v])=>`<div class="rounded-2xl bg-slate-50 border border-slate-200 p-4"><p class="text-xs text-slate-500">${k}</p><p class="font-bold mt-1">${v}</p></div>`).join("");
+      document.getElementById("submitCourseworkBtn").textContent = current.course_type === "lab" ? "Submit Lab Performance" : "Submit CT/Mid";
+      document.getElementById("submitAttendanceBtn").disabled = !classCompleted;
+      document.getElementById("submitAttendanceBtn").classList.toggle("opacity-50", !classCompleted);
+      document.getElementById("submitAttendanceBtn").classList.toggle("cursor-not-allowed", !classCompleted);
+    }
+
+    function renderStudents(){
+      const isLab=current.course_type==="lab";
+      const deadlineDate = current.deadline_at ? new Date(current.deadline_at.replace(" ", "T")) : null;
+      const deadlinePassed = deadlineDate && deadlineDate <= new Date();
+      const classCompleted = Boolean(current.is_class_completed);
+      document.getElementById("tableHead").innerHTML=`<th class="py-3">Student</th><th>Roll</th><th>Attendance</th>${isLab?'<th>Lab Performance</th>':'<th>CT</th><th>Mid</th>'}<th>Overall</th><th>Final</th><th>Status / Unlock</th>`;
+      document.getElementById("studentRows").innerHTML=students.map(s=>{
+        const deadlineComponentLocked = deadlinePassed && !s.component_unlocked;
+        const attendanceLocked = deadlineComponentLocked || Boolean(s.attendance_locked) || !classCompleted;
+        const ctLocked = deadlineComponentLocked || Boolean(s.ct_locked);
+        const midLocked = deadlineComponentLocked || Boolean(s.mid_locked);
+        const labLocked = deadlineComponentLocked || Boolean(s.lab_performance_locked);
+        const anyComponentPartLocked = Boolean(s.is_locked || s.attendance_locked || s.ct_locked || s.mid_locked || s.lab_performance_locked);
+        const componentLocked = (anyComponentPartLocked || deadlineComponentLocked) && !s.component_unlocked;
+        const finalLocked = (Boolean(s.first_examiner_locked) || deadlinePassed) && !s.final_unlocked;
+        const componentMarkId=s.component_mark_id||"";
+        const finalMarkId=s.final_mark_id||"";
+        let statusHtml=``;
+        if(anyComponentPartLocked && componentMarkId){
+          statusHtml+=`<button class="unlockReqBtn rounded-xl bg-amber-100 text-amber-800 px-3 py-1 text-xs font-semibold mr-1" data-type="component_mark" data-id="${componentMarkId}" data-desc="Component marks for ${s.student_name}">Unlock Components</button>`;
+        } else {
+          statusHtml+=`<span class="text-xs text-slate-500">Components ${componentLocked?"locked":"open"}</span> `;
+        }
+        if(s.first_examiner_locked && finalMarkId){
+          statusHtml+=`<button class="unlockReqBtn rounded-xl bg-amber-100 text-amber-800 px-3 py-1 text-xs font-semibold" data-type="final_mark" data-id="${finalMarkId}" data-desc="Final mark for ${s.student_name}">Unlock Final</button>`;
+        } else {
+          statusHtml+=`<span class="text-xs text-slate-500">Final ${finalLocked?"locked":"open"}</span>`;
+        }
+        return `<tr data-enrollment="${s.enrollment_id}">
+          <td class="py-3 font-semibold">${s.student_name}<br><span class="text-xs text-slate-500">${s.registration_no}</span></td>
+          <td>${s.exam_roll}</td>
+          <td>${input("attendance_mark",s.enrollment_id,s.attendance_mark,attendanceLocked)}</td>
+          ${isLab ? `<td>${input("continuous_lab_performance_mark",s.enrollment_id,s.continuous_lab_performance_mark,labLocked)}</td>` : `<td>${input("ct_mark",s.enrollment_id,s.ct_mark,ctLocked)}</td><td>${input("mid_mark",s.enrollment_id,s.mid_mark,midLocked)}</td>`}
+          <td>${s.overall_assessment_mark ?? "-"}</td>
+          <td>${input("first_examiner_mark",s.enrollment_id,s.first_examiner_mark,finalLocked)}</td>
+          <td class="space-y-1">${statusHtml}</td>
+        </tr>`;
+      }).join("");
+      bindUnlockButtons();
+    }
+
+    function collectMarks(type){
+      return students.map(s=>{
+        const row={enrollment_id:s.enrollment_id};
+        document.querySelectorAll(`input[data-id="${s.enrollment_id}"]`).forEach(el=>{
+          if(type==="component" && el.dataset.name!=="first_examiner_mark") row[el.dataset.name]=el.value;
+          if(type==="final" && el.dataset.name==="first_examiner_mark") row[el.dataset.name]=el.value;
+        });
+        return row;
+      });
+    }
+
+    async function post(url, body={}){
+      const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();setMessage(j.message,j.success);if(j.success)await loadCourse(current.offering_id);
+      return j;
+    }
+    async function saveThenSubmit(type, scope = "all"){
+      if(!current) return;
+      const isComponent = type === "component";
+      const saveUrl = isComponent ? `/api/teacher/offerings/${current.offering_id}/component-marks` : `/api/teacher/offerings/${current.offering_id}/final-marks`;
+      const submitUrl = isComponent ? `/api/teacher/offerings/${current.offering_id}/component-marks/submit` : `/api/teacher/offerings/${current.offering_id}/final-marks/submit`;
+      const saved = await post(saveUrl,{marks:collectMarks(type)});
+      if(saved.success) await post(submitUrl, isComponent ? {scope} : {});
+    }
+
+    // Inline unlock request logic
+    let pendingUnlockType=null, pendingUnlockId=null;
+    function bindUnlockButtons(){
+      document.querySelectorAll(".unlockReqBtn").forEach(b=>{
+        b.addEventListener("click",()=>{
+          pendingUnlockType=b.dataset.type;
+          pendingUnlockId=b.dataset.id;
+          document.getElementById("unlockModalDesc").textContent=b.dataset.desc;
+          document.getElementById("unlockReason").value="";
+          document.getElementById("unlockModalMsg").textContent="";
+          document.getElementById("unlockModal").classList.remove("hidden");
+        });
+      });
+    }
+    document.getElementById("unlockCancelBtn").addEventListener("click",()=>document.getElementById("unlockModal").classList.add("hidden"));
+    document.getElementById("unlockSubmitBtn").addEventListener("click",async()=>{
+      const reason=document.getElementById("unlockReason").value.trim();
+      const msgEl=document.getElementById("unlockModalMsg");
+      if(!reason){msgEl.textContent="Please enter a reason.";msgEl.className="text-sm mt-3 text-rose-600";return;}
+      const r=await fetch("/api/teacher/unlock-requests",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference_type:pendingUnlockType,reference_id:pendingUnlockId,reason})});
+      const j=await r.json();
+      msgEl.textContent=j.message;
+      msgEl.className=j.success?"text-sm mt-3 text-emerald-600":"text-sm mt-3 text-rose-600";
+      if(j.success){setTimeout(()=>{document.getElementById("unlockModal").classList.add("hidden");loadUnlockRequests();},1200);}
+    });
+
+    async function loadUnlockRequests(){
+      const r=await fetch("/api/teacher/unlock-requests");const j=await r.json();
+      const ul=document.getElementById("unlockMsg");
+      const rows=j.data||[];
+      document.getElementById("unlockReqRows").innerHTML=rows.length
+        ? rows.map(x=>`<tr><td class="py-3">${x.reference_type} #${x.reference_id}</td><td>${x.reason}</td><td class="font-semibold ${x.status==="approved"?"text-emerald-600":x.status==="rejected"?"text-rose-600":"text-amber-600"}">${x.status}</td><td>${new Date(x.requested_at).toLocaleString()}</td></tr>`).join("")
+        : `<tr><td class="py-4 text-slate-500" colspan="4">No course-teacher unlock requests submitted.</td></tr>`;
+      ul.textContent="";
+    }
+
+    document.getElementById("courseSelect").addEventListener("change",e=>loadCourse(e.target.value));
+    document.getElementById("saveComponentBtn").addEventListener("click",()=>post(`/api/teacher/offerings/${current.offering_id}/component-marks`,{marks:collectMarks("component")}));
+    document.getElementById("submitCourseworkBtn").addEventListener("click",()=>saveThenSubmit("component","coursework"));
+    document.getElementById("submitAttendanceBtn").addEventListener("click",()=>saveThenSubmit("component","attendance"));
+    document.getElementById("saveFinalBtn").addEventListener("click",()=>post(`/api/teacher/offerings/${current.offering_id}/final-marks`,{marks:collectMarks("final")}));
+    document.getElementById("submitFinalBtn").addEventListener("click",()=>saveThenSubmit("final"));
+    requireTeacher().then(loadCourses).then(loadUnlockRequests);
+  </script>
+</body>
+</html>

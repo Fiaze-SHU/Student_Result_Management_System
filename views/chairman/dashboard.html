@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chairman Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-white border-b border-slate-200"><div class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between"><div><h1 class="text-2xl font-bold">Chairman Management</h1><p id="welcome" class="text-sm text-slate-500 mt-1">Review generated results and approve or reject publication</p></div><a href="/common/teacher-dashboard.html" class="rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold">Dashboard</a></div></header>
+  <main class="max-w-7xl mx-auto px-4 py-8 space-y-6">
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+      <h2 class="text-xl font-bold mb-4">Assigned Departments</h2>
+      <div id="departments" class="grid gap-3 md:grid-cols-3"></div>
+    </section>
+
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
+      <h2 class="text-xl font-bold mb-4">Result Publication Requests</h2>
+      <p id="message" class="text-sm mb-4"></p>
+      <table class="w-full text-sm text-left"><thead class="text-slate-500"><tr><th class="py-3">Batch</th><th>Semester</th><th>Coordinator</th><th>Status</th><th>Generated</th><th>Action</th></tr></thead><tbody id="rows" class="divide-y divide-slate-100"></tbody></table>
+    </section>
+
+    <!-- Published Result Ranking Section -->
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-4">
+        <div>
+          <h2 class="text-xl font-bold">Published Result Ranking</h2>
+          <p class="text-sm text-slate-500 mt-1">Check published GPA and CGPA rank for department batches.</p>
+        </div>
+        <button id="publishedRefreshBtn" class="rounded-2xl bg-slate-100 text-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-200">Refresh</button>
+      </div>
+      <div class="grid gap-3 lg:grid-cols-[180px_1fr_1fr]">
+        <select id="publishedViewType" class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
+          <option value="roll">Roll-wise</option>
+          <option value="rank">Rank</option>
+        </select>
+        <select id="publishedBatchSelect" class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"></select>
+        <select id="publishedSemesterSelect" class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"></select>
+      </div>
+      <p id="publishedResultMessage" class="text-sm mt-4"></p>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-slate-500">
+            <tr>
+              <th class="py-3">Roll</th>
+              <th>Student</th>
+              <th>Batch</th>
+              <th>Semester</th>
+              <th>GPA</th>
+              <th>CGPA</th>
+              <th>Grade-wise Rank</th>
+              <th>Semester Rank</th>
+              <th>Overall Rank</th>
+              <th>Credits</th>
+            </tr>
+          </thead>
+          <tbody id="publishedResultRows" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Retake & Improvement Approval Section -->
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">Retake &amp; Improvement Approval</h2>
+          <p class="text-sm text-slate-500 mt-1">Review tabulator-submitted retake/improvement marks and approve or reject final result publication.</p>
+        </div>
+        <button id="refreshRetakeBtn" class="rounded-2xl bg-slate-100 text-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-200">Refresh</button>
+      </div>
+      <p id="retakeMessage" class="text-sm mb-3"></p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-slate-500">
+            <tr>
+              <th class="py-3">Student</th>
+              <th>Course</th>
+              <th>Type</th>
+              <th>Component</th>
+              <th>1st Mark</th>
+              <th>2nd Mark</th>
+              <th>Grand Total</th>
+              <th>Semester</th>
+              <th>Submitted</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="retakeRows" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="text-center text-xs text-slate-500 py-8">Developed by Fiaze Ahamed</footer>
+  <script>
+    const message = document.getElementById("message");
+    const setMessage = (t, o = true) => { message.textContent = t; message.className = o ? "text-sm mb-4 text-emerald-600" : "text-sm mb-4 text-rose-600"; };
+    const retakeMessage = document.getElementById("retakeMessage");
+    const setRetakeMsg = (t, o = true) => { retakeMessage.textContent = t; retakeMessage.className = o ? "text-sm mb-3 text-emerald-600" : "text-sm mb-3 text-rose-600"; };
+    const publishedResultMessage = document.getElementById("publishedResultMessage");
+    const setPublishedMsg = (t, o = true) => { publishedResultMessage.textContent = t; publishedResultMessage.className = o ? "text-sm mt-4 text-emerald-600" : "text-sm mt-4 text-rose-600"; };
+    let publishedOptions = { batches: [], semesters: [] };
+
+    async function requireTeacher() {
+      const r = await fetch("/auth/session");
+      const j = await r.json();
+      if (!j.success || j.data.role !== "teacher") window.location.href = "/";
+      document.getElementById("welcome").textContent = `Hi, ${j.data.name} • Welcome, ${j.data.role}`;
+    }
+
+    async function loadAssignments() {
+      const r = await fetch("/api/chairman/assignments");
+      const j = await r.json();
+      document.getElementById("departments").innerHTML = (j.data || []).map(d =>
+        `<div class="rounded-2xl bg-slate-50 border border-slate-200 p-4"><p class="text-xs text-slate-500">${d.department_code}</p><p class="font-bold mt-1">${d.department_name}</p></div>`
+      ).join("") || `<p class="text-slate-500">No active chairman assignment found.</p>`;
+    }
+
+    async function loadResults() {
+      const r = await fetch("/api/chairman/results");
+      const j = await r.json();
+      document.getElementById("rows").innerHTML = (j.data || []).map(x =>
+        `<tr><td class="py-3 font-semibold">${x.department_code} ${x.batch_name}/${x.session}</td><td>${x.semester}</td><td>${x.coordinator_name}</td><td>${x.status}</td><td>${x.generated_at ? new Date(x.generated_at).toLocaleString() : "-"}</td><td>${x.status === "pending_chairman_approval" ? `<button class="decide rounded-xl bg-emerald-100 text-emerald-700 px-3 py-2 text-xs font-semibold mr-2" data-id="${x.result_batch_id}" data-decision="approved">Approve</button><button class="decide rounded-xl bg-rose-100 text-rose-700 px-3 py-2 text-xs font-semibold" data-id="${x.result_batch_id}" data-decision="rejected">Reject</button>` : "-"}</td></tr>`
+      ).join("");
+      document.querySelectorAll(".decide").forEach(b => b.onclick = () => decide(b.dataset.id, b.dataset.decision));
+    }
+
+    const rankValue = (value) => value === null || value === undefined ? "-" : value;
+    const gpaValue = (value) => value === null || value === undefined ? "-" : Number(value).toFixed(2);
+
+    async function loadPublishedResultOptions() {
+      const r = await fetch("/api/chairman/published-result-options");
+      const j = await r.json();
+      if (!j.success) {
+        setPublishedMsg(j.message, false);
+        return;
+      }
+      publishedOptions = j.data || { batches: [], semesters: [] };
+      const batchSelect = document.getElementById("publishedBatchSelect");
+      batchSelect.innerHTML = publishedOptions.batches.length
+        ? publishedOptions.batches.map(b => `<option value="${b.batch_id}">${b.department_code} Batch ${b.batch_name}/${b.session}</option>`).join("")
+        : `<option value="">No published batch</option>`;
+      batchSelect.disabled = !publishedOptions.batches.length;
+      document.getElementById("publishedSemesterSelect").disabled = !publishedOptions.batches.length;
+      document.getElementById("publishedViewType").disabled = !publishedOptions.batches.length;
+      renderPublishedSemesterOptions();
+      if (publishedOptions.batches.length) {
+        await loadPublishedResults();
+      } else {
+        document.getElementById("publishedResultRows").innerHTML = `<tr><td class="py-4 text-slate-400" colspan="10">No published result found for your departments.</td></tr>`;
+      }
+    }
+
+    function renderPublishedSemesterOptions() {
+      const batchId = document.getElementById("publishedBatchSelect").value;
+      const semesters = publishedOptions.semesters.filter(s => String(s.batch_id) === String(batchId));
+      document.getElementById("publishedSemesterSelect").innerHTML = [
+        `<option value="overall">Overall</option>`,
+        ...semesters.map(s => `<option value="${s.batch_semester_id}">${s.semester}</option>`)
+      ].join("");
+    }
+
+    async function loadPublishedResults() {
+      const batchId = document.getElementById("publishedBatchSelect").value;
+      if (!batchId) return;
+      const semesterValue = document.getElementById("publishedSemesterSelect").value || "overall";
+      const params = new URLSearchParams({
+        batch_id: batchId,
+        batch_semester_id: semesterValue,
+        view_type: document.getElementById("publishedViewType").value || "roll"
+      });
+      const r = await fetch(`/api/chairman/published-results?${params.toString()}`);
+      const j = await r.json();
+      if (!j.success) {
+        setPublishedMsg(j.message, false);
+        return;
+      }
+      const rows = j.data?.rows || [];
+      setPublishedMsg(rows.length ? j.message : "No published result rows found.", rows.length > 0);
+      document.getElementById("publishedResultRows").innerHTML = rows.length
+        ? rows.map(row => `<tr>
+            <td class="py-3 font-semibold">${rankValue(row.exam_roll)}</td>
+            <td>${row.student_name}<br><span class="text-xs text-slate-500">${row.registration_no}</span></td>
+            <td>${row.department_code} ${row.batch_name}/${row.session}</td>
+            <td>${row.semester}${row.latest_published_semester ? `<br><span class="text-xs text-slate-500">Latest: ${row.latest_published_semester}</span>` : ""}</td>
+            <td class="font-semibold">${gpaValue(row.gpa)}</td>
+            <td>${gpaValue(row.cgpa)}</td>
+            <td>${rankValue(row.grade_rank)}</td>
+            <td>${rankValue(row.semester_rank)}</td>
+            <td>${rankValue(row.overall_rank)}</td>
+            <td>${gpaValue(row.earned_credit)} / ${gpaValue(row.total_credit)}</td>
+          </tr>`).join("")
+        : `<tr><td class="py-4 text-slate-400" colspan="10">No published result rows found.</td></tr>`;
+    }
+
+    async function decide(id, decision) {
+      const r = await fetch(`/api/chairman/results/${id}/decision`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decision }) });
+      const j = await r.json();
+      setMessage(j.message, j.success);
+      if (j.success) await loadResults();
+    }
+
+    async function loadRetakeRequests() {
+      const r = await fetch("/api/chairman/retake-requests");
+      const j = await r.json();
+      const rows = j.data || [];
+      document.getElementById("retakeRows").innerHTML = rows.length
+        ? rows.map(x => {
+            const isImprovement = x.request_type === "improvement";
+            const noteHtml = isImprovement
+              ? `<span class="block text-xs text-amber-700 mt-1">⚠ Improvement cap: 69 marks / B+</span>`
+              : `<span class="block text-xs text-slate-500 mt-1">No cap — actual marks apply</span>`;
+            return `<tr>
+              <td class="py-3">
+                <span class="font-semibold">${x.student_name}</span><br>
+                <span class="text-xs text-slate-500">${x.registration_no} / Roll: ${x.exam_roll}</span>
+              </td>
+              <td>
+                ${x.course_code}<br>
+                <span class="text-xs text-slate-500">${x.course_title}</span><br>
+                <span class="text-xs text-slate-400">${x.course_type}</span>
+              </td>
+              <td>
+                <span class="inline-block rounded-xl px-2 py-1 text-xs font-semibold ${isImprovement ? 'bg-indigo-100 text-indigo-700' : 'bg-rose-100 text-rose-700'}">${x.request_type}</span>
+                ${noteHtml}
+              </td>
+              <td>${x.overall_assessment_mark != null ? x.overall_assessment_mark : "—"}</td>
+              <td>${x.first_examiner_mark != null ? x.first_examiner_mark : "—"}</td>
+              <td>${x.second_examiner_mark != null ? x.second_examiner_mark : "—"}</td>
+              <td class="font-semibold">${x.tabulated_total != null ? x.tabulated_total : "—"}</td>
+              <td>${x.semester || "—"}<br><span class="text-xs text-slate-500">${x.batch_name}/${x.session}</span></td>
+              <td class="text-xs text-slate-500">${x.tabulator_submitted_at ? new Date(x.tabulator_submitted_at).toLocaleString() : "—"}</td>
+              <td>
+                <button class="retakeApproveBtn rounded-xl bg-emerald-100 text-emerald-700 px-3 py-2 text-xs font-semibold mr-1 hover:bg-emerald-200" data-id="${x.request_id}">Approve</button>
+                <button class="retakeRejectBtn rounded-xl bg-rose-100 text-rose-700 px-3 py-2 text-xs font-semibold hover:bg-rose-200" data-id="${x.request_id}">Reject</button>
+              </td>
+            </tr>`;
+          }).join("")
+        : `<tr><td class="py-4 text-slate-400" colspan="10">No retake or improvement requests pending chairman approval.</td></tr>`;
+
+      document.querySelectorAll(".retakeApproveBtn").forEach(b => b.onclick = () => decideRetake(b.dataset.id, "approved"));
+      document.querySelectorAll(".retakeRejectBtn").forEach(b => b.onclick = () => decideRetake(b.dataset.id, "rejected"));
+    }
+
+    async function decideRetake(requestId, decision) {
+      const label = decision === "approved" ? "approve" : "reject";
+      if (!confirm(`Are you sure you want to ${label} this retake/improvement result? This action will update the student's academic record.`)) return;
+      const r = await fetch(`/api/chairman/retake-requests/${requestId}/decision`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision })
+      });
+      const j = await r.json();
+      setRetakeMsg(j.message, j.success);
+      if (j.success) await loadRetakeRequests();
+    }
+
+    document.getElementById("refreshRetakeBtn").addEventListener("click", loadRetakeRequests);
+    document.getElementById("publishedBatchSelect").addEventListener("change", () => {
+      renderPublishedSemesterOptions();
+      loadPublishedResults();
+    });
+    document.getElementById("publishedSemesterSelect").addEventListener("change", loadPublishedResults);
+    document.getElementById("publishedViewType").addEventListener("change", loadPublishedResults);
+    document.getElementById("publishedRefreshBtn").addEventListener("click", loadPublishedResults);
+
+    requireTeacher().then(loadAssignments).then(loadResults).then(loadRetakeRequests).then(loadPublishedResultOptions);
+  </script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Result Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 flex items-center justify-center px-4 py-8">
+  <main class="w-full max-w-md">
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-7 sm:p-8">
+      <div class="mb-8 text-center">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-800">Sign In</h1>
+        <p class="text-sm text-slate-500 mt-2">Student Result Management System</p>
+      </div>
+
+      <form id="loginForm" class="flex flex-col space-y-5">
+        <label class="block">
+          <span class="text-sm font-semibold text-slate-700">Email</span>
+          <input id="email" type="email" autocomplete="email" class="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-slate-800 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100" placeholder="admin@example.com">
+        </label>
+
+        <label class="block">
+          <span class="text-sm font-semibold text-slate-700">Password</span>
+          <input id="password" type="password" autocomplete="current-password" class="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 text-slate-800 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100" placeholder="Enter password">
+        </label>
+
+        <p id="message" class="hidden rounded-2xl px-4 py-3 text-sm"></p>
+
+        <button id="loginBtn" type="submit" class="rounded-2xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200">
+          Login
+        </button>
+      </form>
+    </section>
+
+    <footer class="text-center text-xs text-slate-500 mt-6">Developed by Fiaze Ahamed</footer>
+  </main>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const message = document.getElementById("message");
+    const loginBtn = document.getElementById("loginBtn");
+
+    function showMessage(text, type = "error") {
+      message.textContent = text;
+      message.className = `rounded-2xl px-4 py-3 text-sm ${type === "success" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!email || !password) {
+        showMessage("Email and password are required.");
+        return;
+      }
+
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Signing in...";
+
+      try {
+        const response = await fetch("/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+        const result = await response.json();
+
+        if (!result.success) {
+          showMessage(result.message || "Login failed.");
+          return;
+        }
+
+        showMessage("Login successful. Redirecting...", "success");
+        window.location.href = result.data.redirect;
+      } catch (error) {
+        showMessage("Unable to connect to the server.");
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Login";
+      }
+    });
+  </script>
+</body>
+</html>

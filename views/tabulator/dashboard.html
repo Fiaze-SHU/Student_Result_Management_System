@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tabulator Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">Tabulator Management</h1>
+        <p id="welcome" class="text-sm text-slate-500 mt-1">Second examiner marks, third examiner workflow, and tabulation submission</p>
+      </div>
+      <a href="/common/teacher-dashboard.html" class="rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold">Dashboard</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 space-y-6">
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div><h2 class="text-xl font-bold">Assigned Semester</h2><p class="text-sm text-slate-500 mt-1">Marks entered by one tabulator are shared with both assigned tabulators.</p></div>
+        <select id="semesterSelect" class="rounded-2xl border border-slate-200 px-4 py-3 min-w-[320px]"></select>
+      </div>
+      <div id="semesterInfo" class="mt-5 grid gap-3 md:grid-cols-4"></div>
+      <div id="recheckBanner" class="hidden mt-4 rounded-2xl bg-amber-50 border border-amber-200 px-5 py-3 text-sm text-amber-800 font-semibold"></div>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <button id="submitTabulationBtn" class="rounded-2xl bg-slate-900 text-white px-4 py-3 text-sm font-semibold">Submit Tabulation</button>
+      </div>
+      <p id="message" class="text-sm mt-4"></p>
+    </section>
+
+    <!-- Recheck Requests from Coordinator -->
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
+      <h2 class="text-xl font-bold mb-4">Recheck Requests from Coordinator</h2>
+      <table class="w-full text-sm text-left">
+        <thead class="text-slate-500"><tr><th class="py-3">Reason</th><th>Status</th><th>Requested At</th></tr></thead>
+        <tbody id="recheckRows" class="divide-y divide-slate-100"></tbody>
+      </table>
+      <p id="recheckMsg" class="text-sm mt-2 text-slate-500"></p>
+    </section>
+
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
+      <h2 class="text-xl font-bold mb-4">My Unlock Requests</h2>
+      <table class="w-full text-sm text-left">
+        <thead class="text-slate-500"><tr><th class="py-3">Reference</th><th>Reason</th><th>Status</th><th>Requested</th></tr></thead>
+        <tbody id="unlockReqRows" class="divide-y divide-slate-100"></tbody>
+      </table>
+      <p id="unlockReqMsg" class="text-sm mt-2 text-slate-500"></p>
+    </section>
+
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+      <h2 class="text-xl font-bold mb-4">Third Examiner Request</h2>
+      <div class="grid gap-3 md:grid-cols-4">
+        <select id="requestOffering" class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"></select>
+        <select id="requestScope" class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"><option value="student_wise">Student Wise</option><option value="batch_wise">Batch Wise</option></select>
+        <input id="requestEnrollment" class="rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100" placeholder="Enrollment ID for student-wise">
+        <button id="requestThirdBtn" class="rounded-2xl bg-indigo-600 text-white px-4 py-3 font-semibold hover:bg-indigo-700">Send Request</button>
+      </div>
+      <p id="thirdSuggestion" class="text-sm mt-3 text-slate-500"></p>
+    </section>
+
+    <!-- Unlock Request Modal -->
+    <div id="unlockModal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 w-full max-w-md mx-4">
+        <h3 class="text-lg font-bold mb-1">Request Mark Unlock</h3>
+        <p id="unlockModalDesc" class="text-sm text-slate-500 mb-4"></p>
+        <textarea id="unlockReason" class="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 min-h-[100px]" placeholder="Reason for unlock request (sent to Exam Coordinator)"></textarea>
+        <div class="flex gap-3 mt-4">
+          <button id="unlockSubmitBtn" class="flex-1 rounded-2xl bg-indigo-600 text-white px-4 py-3 font-semibold hover:bg-indigo-700">Submit Request</button>
+          <button id="unlockCancelBtn" class="flex-1 rounded-2xl bg-slate-100 text-slate-800 px-4 py-3 font-semibold hover:bg-slate-200">Cancel</button>
+        </div>
+        <p id="unlockModalMsg" class="text-sm mt-3"></p>
+      </div>
+    </div>
+
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
+      <h2 class="text-xl font-bold mb-4">Course Marks</h2>
+      <table class="w-full text-sm text-left">
+        <thead class="text-slate-500">
+          <tr>
+            <th class="py-3">Course</th>
+            <th>Student</th>
+            <th>Component</th>
+            <th>1st Examiner</th>
+            <th>2nd Examiner</th>
+            <th>3rd Examiner</th>
+            <th>Diff / Status</th>
+            <th>Total</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </section>
+
+    <!-- Retake & Improvement Mark Entry Section -->
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">Retake &amp; Improvement Mark Entry</h2>
+          <p class="text-sm text-slate-500 mt-1">Enter 1st and 2nd examiner marks for coordinator-approved retake/improvement requests. Submit when both marks are complete.</p>
+        </div>
+        <button id="refreshRetakeWorkBtn" class="rounded-2xl bg-slate-100 text-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-200">Refresh</button>
+      </div>
+      <p id="retakeWorkMessage" class="text-sm mb-3"></p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-slate-500">
+            <tr>
+              <th class="py-3">Student</th>
+              <th>Course</th>
+              <th>Type</th>
+              <th>Component</th>
+              <th>1st Examiner</th>
+              <th>2nd Examiner</th>
+              <th>3rd Examiner</th>
+              <th>Diff / Status</th>
+              <th>Current Total</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="retakeWorkRows" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-8">Developed by Fiaze Ahamed</footer>
+
+  <script>
+    let assignments = [], offerings = [], students = [], thirdExaminerRequests = [], currentId = null;
+    let semesterRecheckUnlocked = false, tabulationStatus = null;
+    let pendingUnlockFinalMarkId = null, pendingUnlockDesc = null;
+    const message = document.getElementById("message");
+    const setMessage = (text, ok = true) => { message.textContent = text; message.className = ok ? "text-sm mt-4 text-emerald-600" : "text-sm mt-4 text-rose-600"; };
+    const retakeWorkMessage = document.getElementById("retakeWorkMessage");
+    const setRetakeMsg = (text, ok = true) => { retakeWorkMessage.textContent = text; retakeWorkMessage.className = ok ? "text-sm mb-3 text-emerald-600" : "text-sm mb-3 text-rose-600"; };
+
+    async function requireTeacher() {
+      const r = await fetch("/auth/session");
+      const j = await r.json();
+      if (!j.success || j.data.role !== "teacher") window.location.href = "/";
+      document.getElementById("welcome").textContent = `Hi, ${j.data.name} • Welcome, ${j.data.role}`;
+    }
+
+    async function loadAssignments() {
+      const r = await fetch("/api/tabulator/assignments");
+      const j = await r.json();
+      assignments = j.data || [];
+      document.getElementById("semesterSelect").innerHTML = assignments.map(a =>
+        `<option value="${a.batch_semester_id}">${a.department_code} Batch ${a.batch_name}/${a.session} - ${a.semester}</option>`
+      ).join("");
+      if (assignments.length) await loadWork(assignments[0].batch_semester_id);
+    }
+
+    async function loadWork(id) {
+      currentId = id;
+      const r = await fetch(`/api/tabulator/semesters/${id}`);
+      const j = await r.json();
+      if (!j.success) { setMessage(j.message, false); return; }
+      offerings = j.data.offerings;
+      students = j.data.students;
+      thirdExaminerRequests = j.data.thirdExaminerRequests || [];
+      semesterRecheckUnlocked = j.data.semesterRecheckUnlocked || false;
+      tabulationStatus = j.data.tabulationStatus || null;
+      const a = j.data.assignment;
+
+      document.getElementById("semesterInfo").innerHTML = [
+        ["Batch", `${a.batch_name}/${a.session}`],
+        ["Semester", a.semester],
+        ["Status", a.academic_status || "-"],
+        ["Tabulation", tabulationStatus?.status || "pending"]
+      ].map(([k, v]) => `<div class="rounded-2xl bg-slate-50 border border-slate-200 p-4"><p class="text-xs text-slate-500">${k}</p><p class="font-bold mt-1">${v}</p></div>`).join("");
+
+      const banner = document.getElementById("recheckBanner");
+      if (semesterRecheckUnlocked) {
+        banner.textContent = "⚠ Semester-wide recheck is active — First and Second examiner marks are unlocked for all students in this semester.";
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      document.getElementById("requestOffering").innerHTML = offerings.map(o =>
+        `<option value="${o.offering_id}">${o.course_code}</option>`
+      ).join("");
+
+      const recheckRows = j.data.recheckRequests || [];
+      document.getElementById("recheckRows").innerHTML = recheckRows.length
+        ? recheckRows.map(r => `<tr>
+            <td class="py-3">${r.reason}</td>
+            <td class="font-semibold ${r.status === 'resolved' ? 'text-emerald-600' : 'text-amber-600'}">${r.status}</td>
+            <td>${new Date(r.requested_at).toLocaleString()}</td>
+          </tr>`).join("")
+        : `<tr><td class="py-4 text-slate-500" colspan="3">No recheck requests from coordinator.</td></tr>`;
+      document.getElementById("recheckMsg").textContent = recheckRows.length ? "" : "";
+
+      renderRows();
+      renderThirdExaminerSuggestion();
+    }
+
+    const requestEnrollmentIds = (request) => String(request.enrollment_ids || "")
+      .split(",")
+      .filter(Boolean)
+      .map((id) => Number(id));
+
+    function hasBatchThirdRequest(offeringId, status) {
+      return thirdExaminerRequests.some((r) =>
+        Number(r.offering_id) === Number(offeringId) &&
+        r.request_scope === "batch_wise" &&
+        r.status === status
+      );
+    }
+
+    function hasStudentThirdRequest(enrollmentId, status) {
+      return thirdExaminerRequests.some((r) =>
+        r.request_scope === "student_wise" &&
+        r.status === status &&
+        requestEnrollmentIds(r).includes(Number(enrollmentId))
+      );
+    }
+
+    function thirdExaminerStats(offeringId) {
+      const rows = students.filter((s) => Number(s.offering_id) === Number(offeringId));
+      const required = rows.filter((s) =>
+        Boolean(s.is_third_examiner_required) ||
+        Number(s.difference_percentage || 0) >= 20
+      ).length;
+      const percentage = rows.length ? (required / rows.length) * 100 : 0;
+      return { total: rows.length, required, percentage };
+    }
+
+    function renderThirdExaminerSuggestion() {
+      const offeringId = document.getElementById("requestOffering").value;
+      const scope = document.getElementById("requestScope").value;
+      const enrollmentInput = document.getElementById("requestEnrollment");
+      const suggestion = document.getElementById("thirdSuggestion");
+      enrollmentInput.disabled = scope === "batch_wise";
+      enrollmentInput.classList.toggle("opacity-50", scope === "batch_wise");
+      if (!offeringId) { suggestion.textContent = ""; return; }
+
+      const stats = thirdExaminerStats(offeringId);
+      const hasPendingBatch = hasBatchThirdRequest(offeringId, "pending");
+      const hasApprovedBatch = hasBatchThirdRequest(offeringId, "approved");
+      if (stats.total && stats.percentage >= 50) {
+        if (!hasPendingBatch && !hasApprovedBatch) {
+          document.getElementById("requestScope").value = "batch_wise";
+          enrollmentInput.disabled = true;
+          enrollmentInput.classList.add("opacity-50");
+        }
+        suggestion.textContent = `Batch-wise third examiner suggested: ${stats.required}/${stats.total} students (${stats.percentage.toFixed(1)}%) have 20% or more difference.`;
+        suggestion.className = "text-sm mt-3 text-amber-700 font-semibold";
+        return;
+      }
+      if (stats.required > 0) {
+        suggestion.textContent = `${stats.required}/${stats.total} students need student-wise third examiner approval.`;
+        suggestion.className = "text-sm mt-3 text-slate-600";
+        return;
+      }
+      suggestion.textContent = "No third examiner discrepancy found for this course yet.";
+      suggestion.className = "text-sm mt-3 text-slate-500";
+    }
+
+    async function loadTabulatorUnlockRequests() {
+      const r = await fetch("/api/tabulator/unlock-requests");
+      const j = await r.json();
+      const rows = j.data || [];
+      document.getElementById("unlockReqRows").innerHTML = rows.length
+        ? rows.map(x => `<tr>
+            <td class="py-3">${x.reference_type} #${x.reference_id}</td>
+            <td>${x.reason}</td>
+            <td class="font-semibold ${x.status === "approved" ? "text-emerald-600" : x.status === "rejected" ? "text-rose-600" : "text-amber-600"}">${x.status}</td>
+            <td>${new Date(x.requested_at).toLocaleString()}</td>
+          </tr>`).join("")
+        : `<tr><td class="py-4 text-slate-500" colspan="4">No unlock requests submitted.</td></tr>`;
+      document.getElementById("unlockReqMsg").textContent = "";
+    }
+
+    function renderRows() {
+      const now = new Date();
+      document.getElementById("rows").innerHTML = students.map(s => {
+        const o = offerings.find(x => x.offering_id === s.offering_id) || {};
+        const deadlineDate = o.deadline_at ? new Date(o.deadline_at.replace(" ", "T")) : null;
+        const deadlinePassed = deadlineDate && deadlineDate < now;
+
+        const firstLocked = Boolean(s.first_examiner_locked) && !semesterRecheckUnlocked && !s.final_unlocked;
+        const secondLocked = Boolean(s.second_examiner_locked) && !semesterRecheckUnlocked && !s.final_unlocked;
+        const thirdLocked = Boolean(s.third_examiner_locked);
+        const batchThirdApproved = Boolean(s.is_batch_third_examiner) || hasBatchThirdRequest(s.offering_id, "approved");
+        const batchThirdPending = hasBatchThirdRequest(s.offering_id, "pending");
+        const studentThirdApproved = hasStudentThirdRequest(s.enrollment_id, "approved");
+        const studentThirdPending = hasStudentThirdRequest(s.enrollment_id, "pending");
+        const thirdNeeded = Boolean(s.is_third_examiner_required) || batchThirdApproved;
+        const thirdApproved = batchThirdApproved || studentThirdApproved;
+        const thirdPending = batchThirdPending || studentThirdPending;
+
+        const canEnterFirst = (deadlinePassed || semesterRecheckUnlocked) && !firstLocked;
+        const canEditFirst = canEnterFirst || !s.first_examiner_locked;
+
+        let statusHtml = "";
+        if (s.final_mark_id && s.first_examiner_locked && !semesterRecheckUnlocked) {
+          statusHtml += `<button class="unlockReqBtn rounded-xl bg-amber-100 text-amber-800 px-3 py-1 text-xs font-semibold mr-1 mb-1"
+            data-final-id="${s.final_mark_id}"
+            data-desc="First &amp; Second examiner marks for Enrollment #${s.enrollment_id} (${s.student_name})">
+            Request Unlock (Coordinator)
+          </button>`;
+        }
+        if (thirdNeeded) {
+          statusHtml += `<span class="inline-block rounded-xl ${batchThirdApproved ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-700"} px-3 py-1 text-xs font-semibold">${batchThirdApproved ? "Batch 3rd Required" : "3rd Required"}</span>`;
+        }
+        if (thirdPending && !thirdApproved) {
+          statusHtml += `<span class="inline-block rounded-xl bg-sky-100 text-sky-700 px-3 py-1 text-xs font-semibold ml-1">3rd Approval Pending</span>`;
+        }
+        if (s.is_finalized) {
+          statusHtml += `<span class="inline-block rounded-xl bg-emerald-100 text-emerald-700 px-3 py-1 text-xs font-semibold ml-1">Finalized</span>`;
+        }
+
+        const firstInput = `<input data-first="${s.enrollment_id}" value="${s.first_examiner_mark ?? ""}" ${firstLocked ? "disabled" : ""} class="mark w-20 rounded-xl border border-slate-200 px-3 py-2">`;
+        const secondInput = `<input data-second="${s.enrollment_id}" value="${s.second_examiner_mark ?? ""}" ${secondLocked ? "disabled" : ""} class="mark w-20 rounded-xl border border-slate-200 px-3 py-2">`;
+        const thirdInput = `<input data-third="${s.enrollment_id}" value="${s.third_examiner_mark ?? ""}" ${thirdLocked || !thirdApproved ? "disabled" : ""} class="mark w-20 rounded-xl border border-slate-200 px-3 py-2">`;
+
+        let actionHtml = "";
+        if (!s.first_examiner_locked || semesterRecheckUnlocked) {
+          actionHtml += `<button class="saveFirst btn block rounded-xl bg-sky-100 text-sky-800 px-3 py-2 text-xs font-semibold hover:bg-sky-200 mb-1"
+            data-offering="${s.offering_id}" data-id="${s.enrollment_id}">
+            ${s.first_examiner_submitted ? "Update 1st" : "Save 1st"}
+          </button>`;
+        }
+        if (!secondLocked) {
+          actionHtml += `<button class="saveSecond btn block rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold hover:bg-slate-200 mb-1"
+            data-offering="${s.offering_id}" data-id="${s.enrollment_id}">
+            Save 2nd
+          </button>`;
+        }
+        if (thirdNeeded && thirdApproved && !thirdLocked) {
+          actionHtml += `<button class="saveThird btn block rounded-xl bg-indigo-100 text-indigo-800 px-3 py-2 text-xs font-semibold hover:bg-indigo-200 mb-1"
+            data-offering="${s.offering_id}" data-id="${s.enrollment_id}">
+            Save 3rd
+          </button>`;
+        }
+        if (!actionHtml) actionHtml = `<span class="text-xs text-slate-400">Locked</span>`;
+
+        const diffVal = s.difference_value != null ? Number(s.difference_value).toFixed(2) : "-";
+        const diffPct = s.difference_percentage != null ? `(${Number(s.difference_percentage).toFixed(1)}%)` : "";
+
+        return `<tr data-enrollment="${s.enrollment_id}">
+          <td class="py-3 font-semibold">${o.course_code || "-"}<br><span class="text-xs text-slate-500">${o.course_type || ""}</span></td>
+          <td>${s.student_name}<br><span class="text-xs text-slate-500">Enroll #${s.enrollment_id}</span></td>
+          <td>${s.overall_assessment_mark ?? "-"}</td>
+          <td>${firstInput}</td>
+          <td>${secondInput}</td>
+          <td>${thirdInput}</td>
+          <td>${diffVal} ${diffPct}<br>${statusHtml}</td>
+          <td>${s.grand_total ?? "-"}</td>
+          <td class="space-y-1">${actionHtml}</td>
+        </tr>`;
+      }).join("");
+
+      bindButtons();
+    }
+
+    async function loadRetakeWork() {
+      const r = await fetch("/api/tabulator/retake-work");
+      const j = await r.json();
+      const rows = j.data || [];
+      document.getElementById("retakeWorkRows").innerHTML = rows.length
+        ? rows.map(x => {
+            const hasFirst = x.first_examiner_mark != null;
+            const hasSecond = x.second_examiner_mark != null;
+            const hasThird = x.third_examiner_mark != null;
+            const thirdRequired = Boolean(x.is_third_examiner_required);
+            const thirdApproved = Boolean(x.third_examiner_approved);
+            const thirdPending = Boolean(x.third_examiner_pending);
+            const thirdLocked = Boolean(x.third_examiner_locked);
+            const canSubmit = hasFirst && hasSecond && (!thirdRequired || hasThird);
+            const diff = x.difference_value != null
+              ? `${Number(x.difference_value).toFixed(2)}${x.difference_percentage != null ? ` (${Number(x.difference_percentage).toFixed(1)}%)` : ""}`
+              : "—";
+            let thirdCell = `<span class="text-xs text-slate-400">Not required</span>`;
+            if (thirdRequired) {
+              if (thirdApproved || hasThird) {
+                thirdCell = `<input class="w-20 rounded-xl border border-slate-200 px-3 py-2 text-sm" id="rtk-third-${x.request_id}" value="${x.third_examiner_mark ?? ""}" ${thirdLocked ? "disabled" : ""}>
+                  ${thirdLocked
+                    ? `<div class="text-xs text-emerald-600 font-semibold mt-1">Saved</div>`
+                    : `<button class="rtkSaveThird rounded-xl bg-indigo-100 text-indigo-800 px-2 py-1 text-xs font-semibold mt-1 hover:bg-indigo-200" data-id="${x.request_id}" data-offering="${x.offering_id}" data-enrollment="${x.enrollment_id}">${hasThird ? "Update" : "Save"} 3rd</button>`}`;
+              } else if (thirdPending) {
+                thirdCell = `<span class="text-xs text-amber-600 font-semibold">Approval pending</span>`;
+              } else {
+                thirdCell = `<button class="rtkReqThird rounded-xl bg-amber-100 text-amber-800 px-2 py-1 text-xs font-semibold hover:bg-amber-200" data-offering="${x.offering_id}" data-enrollment="${x.enrollment_id}">Request 3rd</button>`;
+              }
+            }
+            const statusHtml = thirdRequired
+              ? `<span class="inline-block rounded-xl bg-rose-100 text-rose-700 px-2 py-1 text-xs font-semibold">3rd required</span>`
+              : `<span class="inline-block rounded-xl bg-emerald-100 text-emerald-700 px-2 py-1 text-xs font-semibold">Ready check</span>`;
+            return `<tr>
+              <td class="py-3"><span class="font-semibold">${x.student_name}</span><br><span class="text-xs text-slate-500">${x.registration_no} / Roll: ${x.exam_roll}</span></td>
+              <td>${x.course_code}<br><span class="text-xs text-slate-500">${x.course_title} (${x.course_type})</span></td>
+              <td><span class="inline-block rounded-xl px-2 py-1 text-xs font-semibold ${x.request_type==='retake'?'bg-rose-100 text-rose-700':'bg-indigo-100 text-indigo-700'}">${x.request_type}</span></td>
+              <td>${x.overall_assessment_mark != null ? x.overall_assessment_mark : "—"}</td>
+              <td>
+                <input class="w-20 rounded-xl border border-slate-200 px-3 py-2 text-sm" id="rtk-first-${x.request_id}" value="${x.first_examiner_mark ?? ""}">
+                <button class="rtkSaveFirst rounded-xl bg-sky-100 text-sky-800 px-2 py-1 text-xs font-semibold mt-1 hover:bg-sky-200" data-id="${x.request_id}">${hasFirst ? "Update" : "Save"}</button>
+              </td>
+              <td>
+                <input class="w-20 rounded-xl border border-slate-200 px-3 py-2 text-sm" id="rtk-second-${x.request_id}" value="${x.second_examiner_mark ?? ""}">
+                <button class="rtkSaveSecond rounded-xl bg-slate-100 px-2 py-1 text-xs font-semibold mt-1 hover:bg-slate-200" data-id="${x.request_id}">${hasSecond ? "Update" : "Save"}</button>
+              </td>
+              <td>${thirdCell}</td>
+              <td class="text-xs">${diff}<br>${statusHtml}</td>
+              <td class="font-semibold">${x.grand_total != null ? x.grand_total : "—"}</td>
+              <td>
+                ${canSubmit
+                  ? `<button class="rtkSubmit rounded-xl bg-emerald-600 text-white px-3 py-2 text-xs font-semibold hover:bg-emerald-700" data-id="${x.request_id}">Submit to Coordinator</button>`
+                  : `<span class="text-xs text-slate-400">${thirdRequired && !hasThird ? "Third examiner required" : "Enter both marks first"}</span>`
+                }
+              </td>
+            </tr>`;
+          }).join("")
+        : `<tr><td class="py-4 text-slate-400" colspan="10">No approved retake/improvement requests pending mark entry.</td></tr>`;
+
+      // Bind retake buttons
+      document.querySelectorAll(".rtkSaveFirst").forEach(b => b.onclick = async () => {
+        const mark = document.getElementById(`rtk-first-${b.dataset.id}`).value;
+        await retakeMarkPost(`/api/tabulator/retake-requests/${b.dataset.id}/first-mark`, { first_examiner_mark: mark });
+      });
+      document.querySelectorAll(".rtkSaveSecond").forEach(b => b.onclick = async () => {
+        const mark = document.getElementById(`rtk-second-${b.dataset.id}`).value;
+        await retakeMarkPost(`/api/tabulator/retake-requests/${b.dataset.id}/second-mark`, { second_examiner_mark: mark });
+      });
+      document.querySelectorAll(".rtkReqThird").forEach(b => b.onclick = async () => {
+        await retakeMarkPost(`/api/tabulator/offerings/${b.dataset.offering}/third-examiner-request`, {
+          request_scope: "student_wise",
+          enrollment_ids: [b.dataset.enrollment]
+        });
+      });
+      document.querySelectorAll(".rtkSaveThird").forEach(b => b.onclick = async () => {
+        const mark = document.getElementById(`rtk-third-${b.dataset.id}`).value;
+        await retakeMarkPost(`/api/tabulator/offerings/${b.dataset.offering}/third-marks`, {
+          enrollment_id: b.dataset.enrollment,
+          third_examiner_mark: mark
+        });
+      });
+      document.querySelectorAll(".rtkSubmit").forEach(b => b.onclick = async () => {
+        if (!confirm("Submit marks for this retake/improvement request? This will send it to the coordinator for verification and publication.")) return;
+        await retakeMarkPost(`/api/tabulator/retake-requests/${b.dataset.id}/submit`, {});
+      });
+    }
+
+    async function retakeMarkPost(url, body) {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json();
+      setRetakeMsg(j.message, j.success);
+      if (j.success) await loadRetakeWork();
+    }
+
+    async function post(url, body) {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json();
+      setMessage(j.message, j.success);
+      if (j.success) await loadWork(currentId);
+    }
+
+    function bindButtons() {
+      document.querySelectorAll(".saveFirst").forEach(b => b.onclick = () =>
+        post(`/api/tabulator/offerings/${b.dataset.offering}/first-after-deadline`, {
+          enrollment_id: b.dataset.id,
+          first_examiner_mark: document.querySelector(`[data-first="${b.dataset.id}"]`).value
+        })
+      );
+      document.querySelectorAll(".saveSecond").forEach(b => b.onclick = () =>
+        post(`/api/tabulator/offerings/${b.dataset.offering}/second-marks`, {
+          enrollment_id: b.dataset.id,
+          second_examiner_mark: document.querySelector(`[data-second="${b.dataset.id}"]`).value
+        })
+      );
+      document.querySelectorAll(".saveThird").forEach(b => b.onclick = () =>
+        post(`/api/tabulator/offerings/${b.dataset.offering}/third-marks`, {
+          enrollment_id: b.dataset.id,
+          third_examiner_mark: document.querySelector(`[data-third="${b.dataset.id}"]`).value
+        })
+      );
+
+      document.querySelectorAll(".unlockReqBtn").forEach(b => b.addEventListener("click", () => {
+        pendingUnlockFinalMarkId = b.dataset.finalId;
+        pendingUnlockDesc = b.dataset.desc;
+        document.getElementById("unlockModalDesc").textContent = `Request unlock for: ${pendingUnlockDesc}`;
+        document.getElementById("unlockReason").value = "";
+        document.getElementById("unlockModalMsg").textContent = "";
+        document.getElementById("unlockModal").classList.remove("hidden");
+      }));
+    }
+
+    document.getElementById("unlockCancelBtn").addEventListener("click", () =>
+      document.getElementById("unlockModal").classList.add("hidden")
+    );
+    document.getElementById("unlockSubmitBtn").addEventListener("click", async () => {
+      const reason = document.getElementById("unlockReason").value.trim();
+      const msgEl = document.getElementById("unlockModalMsg");
+      if (!reason) { msgEl.textContent = "Please enter a reason."; msgEl.className = "text-sm mt-3 text-rose-600"; return; }
+      const r = await fetch("/api/tabulator/unlock-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference_type: "final_mark", reference_id: pendingUnlockFinalMarkId, reason })
+      });
+      const j = await r.json();
+      msgEl.textContent = j.message;
+      msgEl.className = j.success ? "text-sm mt-3 text-emerald-600" : "text-sm mt-3 text-rose-600";
+      if (j.success) {
+        setTimeout(() => {
+          document.getElementById("unlockModal").classList.add("hidden");
+          loadWork(currentId);
+          loadTabulatorUnlockRequests();
+        }, 1200);
+      }
+    });
+
+    document.getElementById("semesterSelect").addEventListener("change", e => loadWork(e.target.value));
+    document.getElementById("requestOffering").addEventListener("change", renderThirdExaminerSuggestion);
+    document.getElementById("requestScope").addEventListener("change", renderThirdExaminerSuggestion);
+    document.getElementById("requestThirdBtn").addEventListener("click", () => {
+      const scope = document.getElementById("requestScope").value;
+      const id = document.getElementById("requestEnrollment").value;
+      post(`/api/tabulator/offerings/${document.getElementById("requestOffering").value}/third-examiner-request`, {
+        request_scope: scope,
+        enrollment_ids: scope === "student_wise" && id ? [id] : []
+      });
+    });
+    document.getElementById("submitTabulationBtn").addEventListener("click", () =>
+      post(`/api/tabulator/semesters/${currentId}/submit`)
+    );
+    document.getElementById("refreshRetakeWorkBtn").addEventListener("click", loadRetakeWork);
+
+    requireTeacher().then(loadAssignments).then(() => { loadRetakeWork(); loadTabulatorUnlockRequests(); });
+  </script>
+</body>
+</html>

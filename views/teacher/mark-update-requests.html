@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mark Update Requests</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-100 text-slate-800">
+    <header class="bg-white border-b border-slate-200">
+      <div
+        class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between"
+      >
+        <div>
+          <h1 class="text-2xl font-bold">Mark Update Requests</h1>
+          <p id="welcome" class="text-sm text-slate-500 mt-1">
+            Request unlock permission for locked data
+          </p>
+        </div>
+        <a
+          href="/common/teacher-dashboard.html"
+          class="rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold"
+          >Dashboard</a
+        >
+      </div>
+    </header>
+    <main
+      class="max-w-7xl mx-auto px-4 py-8 grid gap-6 lg:grid-cols-[380px_1fr]"
+    >
+      <form
+        id="requestForm"
+        class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4"
+      >
+        <h2 class="text-xl font-bold">New Unlock Request</h2>
+        <select name="reference_type" class="input">
+          <option value="component_mark">Component Mark</option>
+          <option value="final_mark">Final Mark</option>
+          <option value="tabulation">Tabulation</option>
+          <option value="result_batch">Result Batch</option>
+        </select>
+        <input
+          name="reference_id"
+          type="number"
+          class="input"
+          placeholder="Reference ID"
+          required
+        />
+        <textarea
+          name="reason"
+          class="input min-h-[120px]"
+          placeholder="Reason"
+          required
+        ></textarea>
+        <p id="message" class="text-sm"></p>
+        <button
+          class="w-full rounded-2xl bg-indigo-600 text-white px-4 py-3 font-semibold hover:bg-indigo-700"
+        >
+          Submit Request
+        </button>
+      </form>
+      <section
+        class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto"
+      >
+        <h2 class="text-xl font-bold mb-4">My Requests</h2>
+        <table class="w-full text-sm text-left">
+          <thead class="text-slate-500">
+            <tr>
+              <th class="py-3">Reference</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Requested</th>
+            </tr>
+          </thead>
+          <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </section>
+    </main>
+    <footer class="text-center text-xs text-slate-500 py-8">
+      Developed by Fiaze Ahamed
+    </footer>
+    <script>
+      document
+        .querySelectorAll(".input")
+        .forEach(
+          (el) =>
+            (el.className = `${el.className} w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100`),
+        );
+      async function requireTeacher() {
+        const r = await fetch("/auth/session");
+        const j = await r.json();
+        if (!j.success || j.data.role !== "teacher") window.location.href = "/";
+        document.getElementById("welcome").textContent =
+          `Hi, ${j.data.name} • Welcome, ${j.data.role}`;
+      }
+      async function loadRequests() {
+        const r = await fetch("/api/teacher/unlock-requests");
+        const j = await r.json();
+        document.getElementById("rows").innerHTML = (j.data || [])
+          .map(
+            (x) =>
+              `<tr><td class="py-3">${x.reference_type} #${x.reference_id}</td><td>${x.reason}</td><td class="font-semibold">${x.status}</td><td>${new Date(x.requested_at).toLocaleString()}</td></tr>`,
+          )
+          .join("");
+      }
+      document
+        .getElementById("requestForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const body = Object.fromEntries(new FormData(e.target).entries());
+          const r = await fetch("/api/teacher/unlock-requests", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          const j = await r.json();
+          document.getElementById("message").textContent = j.message;
+          document.getElementById("message").className = j.success
+            ? "text-sm text-emerald-600"
+            : "text-sm text-rose-600";
+          if (j.success) {
+            e.target.reset();
+            await loadRequests();
+          }
+        });
+      requireTeacher().then(loadRequests);
+    </script>
+  </body>
+</html>

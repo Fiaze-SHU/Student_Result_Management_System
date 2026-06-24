@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold">Admin Dashboard</h1>
+        <p id="welcome" class="text-sm text-slate-500 mt-1">Loading...</p>
+      </div>
+      <div class="flex items-center gap-3 relative">
+        <a href="/common/admin-dashboard.html" class="hidden sm:inline-flex rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold">Dashboard</a>
+        <button id="profileBtn" class="w-12 h-12 rounded-full bg-indigo-100 text-indigo-700 font-bold border border-indigo-200">A</button>
+        <div id="profileMenu" class="hidden absolute right-0 top-14 w-64 bg-white border border-slate-200 rounded-3xl shadow-xl p-4 z-10">
+          <p id="profileName" class="font-bold"></p>
+          <p id="profileEmail" class="text-sm text-slate-500 mt-1"></p>
+          <p id="profileRole" class="text-xs uppercase tracking-wide text-indigo-600 mt-3"></p>
+          <button id="logoutBtn" class="mt-4 w-full rounded-2xl bg-rose-50 text-rose-700 px-4 py-2 text-sm font-semibold hover:bg-rose-100">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <section id="statsCards" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"></section>
+    <section class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <button class="moduleBtn bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition p-7 min-h-[260px] text-left" data-destination="/admin/users.html">
+        <span class="text-sm font-semibold text-indigo-600">Admin</span>
+        <h2 class="text-2xl font-bold mt-4">User Management</h2>
+        <p class="text-slate-500 mt-3">Create and manage admin, teacher, and student accounts.</p>
+      </button>
+      <button class="moduleBtn bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition p-7 min-h-[260px] text-left" data-destination="/admin/departments.html">
+        <span class="text-sm font-semibold text-indigo-600">Setup</span>
+        <h2 class="text-2xl font-bold mt-4">Department Management</h2>
+        <p class="text-slate-500 mt-3">Create department names and department codes.</p>
+      </button>
+      <button class="moduleBtn bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition p-7 min-h-[260px] text-left" data-destination="/admin/batches.html">
+        <span class="text-sm font-semibold text-indigo-600">Academic</span>
+        <h2 class="text-2xl font-bold mt-4">Batch Management</h2>
+        <p class="text-slate-500 mt-3">Manage batches, sessions, semesters, and progression.</p>
+      </button>
+      <button class="moduleBtn bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition p-7 min-h-[260px] text-left" data-destination="/admin/courses.html">
+        <span class="text-sm font-semibold text-indigo-600">Courses</span>
+        <h2 class="text-2xl font-bold mt-4">Course Management</h2>
+        <p class="text-slate-500 mt-3">Create theory and lab courses with credit values.</p>
+      </button>
+      <button class="moduleBtn bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition p-7 min-h-[260px] text-left" data-destination="/admin/curriculum.html">
+        <span class="text-sm font-semibold text-indigo-600">Curriculum</span>
+        <h2 class="text-2xl font-bold mt-4">Semester Course Mapping</h2>
+        <p class="text-slate-500 mt-3">Add created courses to the corresponding academic semester.</p>
+      </button>
+      <button class="moduleBtn bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition p-7 min-h-[260px] text-left" data-destination="/admin/assignments.html">
+        <span class="text-sm font-semibold text-indigo-600">Workflow</span>
+        <h2 class="text-2xl font-bold mt-4">Assignment Management</h2>
+        <p class="text-slate-500 mt-3">Assign teachers, tabulators, coordinators, and chairmen.</p>
+      </button>
+      <button class="moduleBtn bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition p-7 min-h-[260px] text-left" data-destination="/admin/grading.html">
+        <span class="text-sm font-semibold text-indigo-600">Results</span>
+        <h2 class="text-2xl font-bold mt-4">Grading System</h2>
+        <p class="text-slate-500 mt-3">Maintain letter grades and grade points.</p>
+      </button>
+      <button class="moduleBtn bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition p-7 min-h-[260px] text-left" data-destination="/admin/audit-log.html">
+        <span class="text-sm font-semibold text-indigo-600">Security</span>
+        <h2 class="text-2xl font-bold mt-4">Audit Log</h2>
+        <p class="text-slate-500 mt-3">Review important system actions and changes.</p>
+      </button>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-8">Developed by Fiaze Ahamed</footer>
+
+  <script>
+    const profileBtn = document.getElementById("profileBtn");
+    const profileMenu = document.getElementById("profileMenu");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    profileBtn.addEventListener("click", () => profileMenu.classList.toggle("hidden"));
+
+    document.querySelectorAll(".moduleBtn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        window.location.href = btn.dataset.destination;
+      });
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await fetch("/auth/logout");
+      window.location.href = "/";
+    });
+
+    async function loadSession() {
+      const response = await fetch("/auth/session");
+      const result = await response.json();
+      if (!result.success || result.data.role !== "admin") {
+        window.location.href = "/";
+        return;
+      }
+      const user = result.data;
+      document.getElementById("welcome").textContent = `Hi, ${user.name} • Welcome, ${user.role}`;
+      document.getElementById("profileName").textContent = user.name;
+      document.getElementById("profileEmail").textContent = user.email;
+      document.getElementById("profileRole").textContent = user.role;
+      profileBtn.textContent = user.name.charAt(0).toUpperCase();
+
+      const dashboardResponse = await fetch("/api/admin/dashboard");
+      const dashboardResult = await dashboardResponse.json();
+      if (dashboardResult.success) {
+        const counts = dashboardResult.data.counts;
+        const cards = [
+          ["Students", counts.students],
+          ["Teachers", counts.teachers],
+          ["Batches", counts.batches],
+          ["Semesters", counts.semesters],
+          ["Subjects", counts.subjects],
+          ["Published", counts.published_results]
+        ];
+        document.getElementById("statsCards").innerHTML = cards.map(([label, count]) => `
+          <article class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5">
+            <p class="text-xs uppercase tracking-wide text-slate-500">${label}</p>
+            <p class="text-2xl font-bold mt-2">${count}</p>
+          </article>
+        `).join("");
+
+      }
+    }
+
+    loadSession();
+  </script>
+</body>
+</html>

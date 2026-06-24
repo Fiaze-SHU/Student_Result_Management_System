@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">User Management</h1>
+        <p id="welcome" class="text-sm text-slate-500 mt-1">Create admin, teacher, and student accounts</p>
+      </div>
+      <a href="/common/admin-dashboard.html" class="rounded-2xl bg-slate-900 text-white px-4 py-2 text-sm font-semibold">Dashboard</a>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 grid gap-6 lg:grid-cols-[380px_1fr]">
+    <form id="userForm" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <h2 class="text-xl font-bold">Create User</h2>
+      <input type="hidden" name="user_id" id="userId">
+      <input name="name" class="input" placeholder="Full name" required>
+      <input name="email" type="email" class="input" placeholder="Email" required>
+      <input name="mobile" class="input" placeholder="Mobile number" required>
+      <input name="password" type="password" class="input" placeholder="Password (required for new users)">
+      <select name="role" id="role" class="input" required>
+        <option value="admin">Admin</option>
+        <option value="teacher">Teacher</option>
+        <option value="student">Student</option>
+      </select>
+      <div id="teacherFields" class="space-y-4 hidden">
+        <select name="department_id" id="teacherDepartment" class="input"></select>
+        <input name="designation" class="input" placeholder="Designation">
+      </div>
+      <div id="studentFields" class="space-y-4 hidden">
+        <select name="batch_id" id="studentBatch" class="input"></select>
+        <select name="student_department_id" id="studentDepartment" class="input"></select>
+        <input name="registration_no" class="input" placeholder="Registration number">
+        <input name="exam_roll" class="input" placeholder="Exam roll">
+      </div>
+      <p id="message" class="text-sm"></p>
+      <button id="saveBtn" class="w-full rounded-2xl bg-indigo-600 text-white px-4 py-3 font-semibold hover:bg-indigo-700">Save User</button>
+    </form>
+
+    <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 overflow-x-auto">
+      <h2 class="text-xl font-bold mb-4">All Users</h2>
+      <table class="w-full text-sm">
+        <thead class="text-left text-slate-500">
+          <tr><th class="py-3">Name</th><th>Email</th><th>Mobile</th><th>Role</th><th>Status</th><th>Profile</th><th>Action</th></tr>
+        </thead>
+        <tbody id="userRows" class="divide-y divide-slate-100"></tbody>
+      </table>
+      <div id="paginationControls" class="flex justify-between items-center mt-4 pt-4 border-t border-slate-100">
+        <button type="button" id="prevPageBtn" class="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold hover:bg-slate-200">Previous</button>
+        <span id="pageInfo" class="text-sm text-slate-500">Page 1 of 1</span>
+        <button type="button" id="nextPageBtn" class="rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold hover:bg-slate-200">Next</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-8">Developed by Fiaze Ahamed</footer>
+
+  <script>
+    document.querySelectorAll(".input").forEach((el) => el.className = "w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100");
+    const form = document.getElementById("userForm");
+    const role = document.getElementById("role");
+    const message = document.getElementById("message");
+    const saveBtn = document.getElementById("saveBtn");
+    let users = [];
+    let currentPage = 1;
+    const pageSize = 50;
+
+    async function requireAdmin() {
+      const res = await fetch("/auth/session");
+      const result = await res.json();
+      if (!result.success || result.data.role !== "admin") window.location.href = "/";
+      document.getElementById("welcome").textContent = `Hi, ${result.data.name} • Welcome, ${result.data.role}`;
+    }
+
+    function updateRoleFields() {
+      document.getElementById("teacherFields").classList.toggle("hidden", role.value !== "teacher");
+      document.getElementById("studentFields").classList.toggle("hidden", role.value !== "student");
+    }
+
+    async function loadMeta() {
+      const res = await fetch("/api/admin/meta");
+      const result = await res.json();
+      const departments = result.data.departments.map((d) => `<option value="${d.department_id}">${d.department_code} - ${d.department_name}</option>`).join("");
+      const studentDepts = result.data.departments.map((d) => `<option value="${d.department_id}">${d.department_code} - ${d.department_name}</option>`).join("");
+      const batches = result.data.batches.map((b) => `<option value="${b.batch_id}">${b.department_code} Batch ${b.batch_name} / ${b.session}</option>`).join("");
+      document.getElementById("teacherDepartment").innerHTML = `<option value="">Teacher department</option>${departments}`;
+      document.getElementById("studentDepartment").innerHTML = `<option value="">Student department</option>${studentDepts}`;
+      document.getElementById("studentBatch").innerHTML = `<option value="">Student batch</option>${batches}`;
+    }
+
+    function renderUsers() {
+      const totalPages = Math.ceil(users.length / pageSize) || 1;
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIndex = (currentPage - 1) * pageSize;
+      const endIndex = Math.min(startIndex + pageSize, users.length);
+      const pageUsers = users.slice(startIndex, endIndex);
+
+      document.getElementById("userRows").innerHTML = pageUsers.map((u) => {
+        let profileText = "Admin";
+        if (u.teacher_id) {
+          profileText = "Teacher ID " + u.teacher_id;
+        } else if (u.student_id) {
+          profileText = "Student ID " + u.student_id + (u.student_department_code ? ` (${u.student_department_code})` : "");
+        }
+        return `
+          <tr>
+            <td class="py-3 font-semibold">${u.name}</td>
+            <td>${u.email}</td>
+            <td>${u.mobile}</td>
+            <td class="capitalize">${u.role}</td>
+            <td>${u.is_active ? "Active" : "Inactive"}</td>
+            <td>${profileText}</td>
+            <td class="space-x-2 whitespace-nowrap">
+              <button type="button" class="editBtn rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold" data-id="${u.user_id}">Edit</button>
+              <button type="button" class="deleteBtn rounded-xl bg-rose-50 text-rose-700 px-3 py-2 text-xs font-semibold" data-id="${u.user_id}">Delete</button>
+            </td>
+          </tr>`;
+      }).join("");
+
+      document.getElementById("pageInfo").textContent = `Page ${currentPage} of ${totalPages}`;
+      
+      const prevBtn = document.getElementById("prevPageBtn");
+      const nextBtn = document.getElementById("nextPageBtn");
+
+      prevBtn.disabled = currentPage === 1;
+      nextBtn.disabled = currentPage === totalPages;
+
+      prevBtn.className = `rounded-xl px-4 py-2 text-sm font-semibold ${currentPage === 1 ? 'bg-slate-50 text-slate-400 cursor-not-allowed' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'}`;
+      nextBtn.className = `rounded-xl px-4 py-2 text-sm font-semibold ${currentPage === totalPages ? 'bg-slate-50 text-slate-400 cursor-not-allowed' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'}`;
+
+      document.querySelectorAll(".editBtn").forEach((btn) => btn.addEventListener("click", () => editUser(btn.dataset.id)));
+      document.querySelectorAll(".deleteBtn").forEach((btn) => btn.addEventListener("click", () => deleteUser(btn.dataset.id)));
+    }
+
+    async function loadUsers() {
+      const res = await fetch("/api/admin/users");
+      const result = await res.json();
+      users = result.data || [];
+      renderUsers();
+    }
+
+    function editUser(userId) {
+      const user = users.find((item) => String(item.user_id) === String(userId));
+      if (!user) return;
+      form.user_id.value = user.user_id;
+      form.name.value = user.name || "";
+      form.email.value = user.email || "";
+      form.mobile.value = user.mobile || "";
+      form.password.value = "";
+      form.role.value = user.role;
+      role.disabled = true;
+      updateRoleFields();
+      if (user.role === "teacher") {
+        form.department_id.value = user.department_id || "";
+        form.designation.value = user.designation || "";
+      }
+      if (user.role === "student") {
+        form.batch_id.value = user.batch_id || "";
+        form.student_department_id.value = user.student_department_id || "";
+        form.registration_no.value = user.registration_no || "";
+        form.exam_roll.value = user.exam_roll || "";
+      }
+      saveBtn.textContent = "Update User";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function deleteUser(userId) {
+      if (!confirm("Delete this user? Linked records may cause the account to be deactivated instead.")) return;
+      const res = await fetch(`/api/admin/users/${userId}`, { method: "DELETE" });
+      const result = await res.json();
+      message.textContent = result.message;
+      message.className = result.success ? "text-sm text-emerald-600" : "text-sm text-rose-600";
+      if (result.success) await loadUsers();
+    }
+
+    role.addEventListener("change", updateRoleFields);
+
+    document.getElementById("prevPageBtn").addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderUsers();
+      }
+    });
+
+    document.getElementById("nextPageBtn").addEventListener("click", () => {
+      const totalPages = Math.ceil(users.length / pageSize) || 1;
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderUsers();
+      }
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const body = Object.fromEntries(new FormData(form).entries());
+      const isEdit = Boolean(body.user_id);
+      const res = await fetch(isEdit ? `/api/admin/users/${body.user_id}` : "/api/admin/users", {
+        method: isEdit ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const result = await res.json();
+      message.textContent = result.message;
+      message.className = result.success ? "text-sm text-emerald-600" : "text-sm text-rose-600";
+      if (result.success) {
+        form.reset();
+        form.user_id.value = "";
+        role.disabled = false;
+        saveBtn.textContent = "Save User";
+        updateRoleFields();
+        await loadUsers();
+      }
+    });
+
+    requireAdmin().then(loadMeta).then(loadUsers);
+    updateRoleFields();
+  </script>
+</body>
+</html>
